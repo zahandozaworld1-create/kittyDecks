@@ -27,9 +27,10 @@ export function checkDeck(deck: Deck, byNumber: Map<string, Card>, owned?: Recor
   ];
 
   // shortcut: only "<X> World" flags are checked, by world name; other flags (Dragon Ein, attribute flags) need their card text.
-  if (flag && / World$/.test(flag.name)) {
-    const off = main.filter(({ c }) => { const w = worldsOf(c); return w.length > 0 && !w.some((x) => x === flag.name || x === "Generic" || x === "-"); });
-    checks.push({ ok: off.length === 0, text: off.length ? `${off.length} card kinds are not ${flag.name} or Generic` : `All cards fit ${flag.name}` });
+  const flagWorld = flag?.name.replace(/ \(card\)$/, ""); // wiki names world flags "Dragon World (card)"
+  if (flagWorld && / World$/.test(flagWorld)) {
+    const off = main.filter(({ c }) => { const w = worldsOf(c); return w.length > 0 && !w.some((x) => x === flagWorld || x === "Generic" || x === "-"); });
+    checks.push({ ok: off.length === 0, text: off.length ? `${off.length} card kinds are not ${flagWorld} or Generic` : `All cards fit ${flagWorld}` });
   }
   if (owned) {
     const need: Record<string, number> = { ...deck.cards };

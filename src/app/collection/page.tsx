@@ -1,4 +1,4 @@
-import { cards, sets } from "@/lib/data";
+import { cards, setOptions } from "@/lib/data";
 import { CardBrowser } from "@/components/CardBrowser";
 
 export default function CollectionPage() {
@@ -6,7 +6,7 @@ export default function CollectionPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">My collection</h1>
       <p className="text-sm text-zinc-400">Saved in this browser for now. Accounts come next, so your collection follows you.</p>
-      <CardBrowser cards={cards} sets={sets} ownedOnly />
+      <CardBrowser cards={cards} sets={setOptions} ownedOnly />
     </div>
   );
 }

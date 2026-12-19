@@ -28,3 +28,20 @@ test("groupDeck orders by type and skips unknown cards and zero counts from shar
   assert.deepEqual(groups.map((g) => g.t), ["Monster", "Spell"]);
   assert.equal(total, 5);
 });
+
+test("every starter (Trial Deck) passes the deck rules with its own flag and buddy", async () => {
+  const { default: starters } = await import("../src/data/starters.json", { with: { type: "json" } });
+  assert.equal(starters.length, 7);
+  for (const s of starters) {
+    const byNo = new Map(s.list.map((c: Card) => [c.number, c]));
+    const bad = checkDeck({ id: s.id, name: s.name, flag: s.flag, buddy: s.buddy, cards: s.cards, updated: 0 }, byNo).filter((c) => !c.ok);
+    assert.deepEqual(bad, [], s.id);
+  }
+});
+
+test("world check also runs for flags named like the wiki's \"Dragon World (card)\"", () => {
+  const flag2 = mk("F2", "Dragon World (card)", "Flag", "Dragon World");
+  const by2 = new Map([...by, ["F2", flag2]]);
+  const texts = checkDeck({ ...base, flag: "F2", cards: { ...base.cards, K1: 1 } }, by2).filter((c) => !c.ok).map((c) => c.text);
+  assert.ok(texts.some((t) => /not Dragon World/.test(t)), texts.join("; "));
+});
