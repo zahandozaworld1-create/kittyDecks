@@ -1,12 +1,17 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CardText } from "@/components/CardText";
 import type { Pulled } from "@/lib/packs";
 import { worldColor } from "@/lib/worlds";
 
 const RARE = new Set(["RRR", "SP", "SECRET", "BR", "AR", "ER", "SR", "PR", "PREMIUM RARE", "INFINITE RARE", "CR", "FR"]);
 
 // A card: its picture from the Buddyfight Wiki when there is one, else KittyDecks' own frame with name, type, world and rarity.
-export function CardFrame({ card, count, onClick, label }: { card: Pulled; count?: number; onClick?: () => void; label?: string }) {
+// Without onClick, clicking the card opens its details; with onClick (add to deck, play), a small "i" button does, unless noInfo.
+export function CardFrame({ card, count, onClick, label, noInfo }: { card: Pulled; count?: number; onClick?: () => void; label?: string; noInfo?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const dlg = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (open) dlg.current?.showModal(); }, [open]);
   const color = worldColor(card.world);
   const [broken, setBroken] = useState(false);
   const shiny = card.foil || card.sp || RARE.has(card.rarity);
@@ -35,10 +40,34 @@ export function CardFrame({ card, count, onClick, label }: { card: Pulled; count
       {count ? <span className="absolute right-1 top-1/2 rounded-full bg-black/70 px-1.5 text-[11px] font-bold text-white">×{count}</span> : null}
     </>
   );
-  // With onClick the frame is a button (deck builder); otherwise it links to the card's wiki page.
-  return onClick ? (
-    <button type="button" onClick={onClick} aria-label={label ?? card.name} className={cls} style={{ borderColor: color }}>{body}</button>
-  ) : (
-    <a href={card.wiki} target="_blank" rel="noreferrer" title={`${card.name}: open on the Buddyfight Wiki`} className={cls} style={{ borderColor: color }}>{body}</a>
+  return (
+    <div className="relative">
+      <button type="button" onClick={onClick ?? (() => setOpen(true))} aria-label={label ?? (onClick ? card.name : `${card.name}: details`)} className={cls} style={{ borderColor: color }}>{body}</button>
+      {onClick && !noInfo && (
+        <button type="button" onClick={() => setOpen(true)} aria-label={`${card.name}: details`}
+          className="absolute right-1 top-1 h-6 w-6 rounded-full bg-black/75 text-xs font-bold text-white ring-1 ring-white/40 hover:bg-black">i</button>
+      )}
+      {open && (
+        <dialog ref={dlg} onClose={() => setOpen(false)} onClick={(e) => { if (e.target === e.currentTarget) dlg.current?.close(); }}
+          className="m-auto w-[min(44rem,94vw)] rounded-xl border border-zinc-700 bg-zinc-900 p-0 text-zinc-100 backdrop:bg-black/70" aria-label={card.name}>
+          <div className="grid gap-3 p-4 sm:grid-cols-[14rem_1fr]">
+            {/* eslint-disable-next-line @next/next/no-img-element -- the original file, unchanged */}
+            {card.img ? <img src={card.img} alt={card.name} referrerPolicy="no-referrer" className="w-full rounded-lg" /> : null}
+            <div className="space-y-2">
+              <div className="flex items-start gap-2">
+                <h2 className="text-lg font-bold leading-tight">{card.name}</h2>
+                <button type="button" onClick={() => dlg.current?.close()} className="ml-auto rounded-md border border-zinc-700 px-2 py-1 text-xs hover:border-zinc-400">Close</button>
+              </div>
+              <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <div><dt className="inline text-zinc-400">Card code </dt><dd className="inline font-mono">{card.number}</dd></div>
+                <div><dt className="inline text-zinc-400">Rarity </dt><dd className="inline font-semibold text-amber-300">{card.sp ? "SP" : card.rarity}{card.foil ? " foil" : ""}</dd></div>
+              </dl>
+              <CardText card={card} />
+              <a href={card.wiki} target="_blank" rel="noreferrer" className="inline-block text-xs text-amber-300 hover:underline">Open on the Buddyfight Wiki</a>
+            </div>
+          </div>
+        </dialog>
+      )}
+    </div>
   );
 }

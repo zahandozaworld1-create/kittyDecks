@@ -286,7 +286,7 @@ export function Table({ cards }: { cards: Card[] }) {
           <section aria-label="Your hand">
             <h2 className="mb-1 text-sm font-semibold text-zinc-300">Your hand ({side.zones.hand.length})</h2>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-              {side.zones.hand.map((c, i) => <CardFrame key={c.id} card={cardOf(c)} onClick={() => choose({ zone: "hand", i })} label={`${cardOf(c).name}: choose what to do`} />)}
+              {side.zones.hand.map((c, i) => <CardFrame key={c.id} card={cardOf(c)} noInfo onClick={() => choose({ zone: "hand", i })} label={`${cardOf(c).name}: choose what to do`} />)}
             </div>
           </section>
         </div>
@@ -341,7 +341,7 @@ function Board({ p, mine, cardOf, onCard, onZone, extra }: {
         <div className="truncate text-[10px] uppercase text-zinc-500">{LABEL[z]}</div>
         {top ? (
           <div className={`transition ${top.rest ? "rotate-90 scale-75" : ""}`}>
-            <CardFrame card={cardOf(top)} onClick={onCard ? () => onCard(z, 0) : undefined} label={`${cardOf(top).name}${top.rest ? " (rested)" : ""}`} />
+            <CardFrame card={cardOf(top)} noInfo onClick={onCard ? () => onCard(z, 0) : undefined} label={`${cardOf(top).name}${top.rest ? " (rested)" : ""}`} />
           </div>
         ) : <div className="aspect-[5/7] rounded-xl border border-dashed border-zinc-800" />}
         {list.length > 1 && <button className="text-[10px] text-amber-300 hover:underline" onClick={() => onZone(z)}>{z === "set" ? `${list.length} cards` : `+${list.length - 1} soul`}</button>}
@@ -397,7 +397,7 @@ function Viewer({ view, side, opp, cardOf, close, choose }: {
       </div>
       {view.who === "me" && <p className="text-xs text-zinc-500">Pick a card to move it.{view.zone === "deck" ? " Top of the deck first." : ""}</p>}
       <div className="grid max-h-96 grid-cols-3 gap-1 overflow-y-auto">
-        {list.map((c, i) => <CardFrame key={c.id} card={cardOf(c)} onClick={view.who === "me" ? () => choose(view.zone, i) : undefined} />)}
+        {list.map((c, i) => <CardFrame key={c.id} card={cardOf(c)} noInfo onClick={view.who === "me" ? () => choose(view.zone, i) : undefined} />)}
       </div>
     </div>
   );
