@@ -1,9 +1,6 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+:root { --background: #101014; --foreground: #ececf1; }
 
 @theme inline {
   --color-background: var(--background);
@@ -12,15 +9,10 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+/* Soft sheen on rare cards. */
+.kd-shiny { box-shadow: 0 0 0 1px #fcd34d55, 0 0 14px #fcd34d33; }
+@keyframes kd-flip { from { transform: rotateY(90deg); opacity: 0; } to { transform: rotateY(0); opacity: 1; } }
+.kd-flip { animation: kd-flip 0.35s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .kd-flip { animation: none; } }
