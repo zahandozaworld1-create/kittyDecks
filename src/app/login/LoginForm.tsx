@@ -1,12 +1,21 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase, useAccount, setUsername, USERNAME } from "@/lib/supabase";
+
+const PROVIDERS = ["discord", "google"];
 
 export default function LoginForm() {
   const { user, username } = useAccount();
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [providers, setProviders] = useState<string[]>([]);
+
+  useEffect(() => {
+    // Show only the providers switched on in Supabase, so a button never leads to an error page.
+    fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "" } })
+      .then((r) => r.json()).then((s) => setProviders(PROVIDERS.filter((p) => s.external?.[p]))).catch(() => {});
+  }, []);
 
   if (!supabase) return <p className="text-sm text-zinc-400">Accounts aren&apos;t set up on this copy of the site.</p>;
   if (user) return <UsernameForm email={user.email} current={username} />;
@@ -19,8 +28,20 @@ export default function LoginForm() {
     setStatus(error ? { ok: false, text: error.message } : { ok: true, text: `Check ${email} for your sign-in link.` });
   };
 
+  const oauth = async (provider: "discord" | "google") => {
+    const { error } = await supabase!.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin } });
+    if (error) setStatus({ ok: false, text: error.message });
+  };
+
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
+      {providers.map((p) => (
+        <button key={p} type="button" onClick={() => oauth(p as "discord" | "google")}
+          className="rounded border border-zinc-600 px-4 py-2 font-semibold text-white hover:border-zinc-400">
+          Sign in with {p === "discord" ? "Discord" : "Google"}
+        </button>
+      ))}
+      {providers.length > 0 && <p className="text-center text-xs text-zinc-500">or</p>}
       <label htmlFor="email" className="text-sm text-zinc-300">Email</label>
       <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
         className="rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-white" />
