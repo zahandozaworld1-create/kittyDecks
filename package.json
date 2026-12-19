@@ -11,6 +11,7 @@
     "build:cards": "node scripts/build-cards.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
