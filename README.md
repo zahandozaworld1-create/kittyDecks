@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KittyDecks
 
-## Getting Started
+A free, unofficial fan site for Future Card Buddyfight: open packs at real pull rates, collect cards, build decks and play online.
+Live at https://kittydecks.vercel.app. Not affiliated with or endorsed by Bushiroad.
 
-First, run the development server:
+## Run it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without the settings below the site still runs, with collections and decks saved in the browser only.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | What it is |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | The Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key (safe in the browser) |
+| `SUPABASE_SECRET_KEY` | Supabase secret key, server only: used by `/api/open` and `/api/starter` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`vercel env pull .env.local` fetches the first two for a linked project.
 
-## Learn More
+## Layout
 
-To learn more about Next.js, take a look at the following resources:
+- `scripts/build-cards.mjs`, `scripts/build-starters.mjs`: fetch card facts (no text or images) from the Buddyfight Wiki into `src/data/`.
+- `src/lib/packs.ts`: the pull-rate engine, one profile per kind of set.
+- `src/lib/deck.ts`, `src/lib/game.ts`: deck rules and the online table's state.
+- `src/app/api/`: server routes that open boxes and grant starters for signed-in players.
+- `supabase/*.sql`: the database schema and row-level security, applied in order.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Checks
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm test
+```
 
-## Deploy on Vercel
+```bash
+npx eslint src scripts tests
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Pushing to `main` deploys to Vercel.
