@@ -2,27 +2,39 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Starter } from "@/lib/data";
-import { useCollection } from "@/lib/collection";
+import { useState } from "react";
+import { callServer, syncCollection, useCollection } from "@/lib/collection";
+import { useUser } from "@/lib/supabase";
 import { useDecks } from "@/lib/decks";
 import { localStore, useStore } from "@/lib/store";
 import { worldColor } from "@/lib/worlds";
 
-// shortcut: the one free starter is remembered per browser, so a player could claim again elsewhere; move to the account if it matters.
+// Signed-in players get one starter per account (checked on the server); guests one per browser.
 const newId = () => Math.random().toString(36).slice(2, 10);
-const claimed = localStore<{ id: string; deck: string } | null>("kittydecks.starter.v1", null);
+const claimed = localStore<{ id: string; deck: string; user?: string } | null>("kittydecks.starter.v1", null);
 
 export function StarterPicker({ starters }: { starters: (Omit<Starter, "list"> & { buddyName: string; flagName: string })[] }) {
-  const mine = useStore(claimed);
+  const saved = useStore(claimed);
   const { add } = useCollection();
   const { save } = useDecks();
   const router = useRouter();
 
-  const claim = (s: (typeof starters)[number]) => {
+  const user = useUser();
+  const [error, setError] = useState("");
+  // A claim made as a guest doesn't count for an account, and the other way round.
+  const mine = saved && (saved.user ?? null) === (user?.id ?? null) ? saved : null;
+
+  const claim = async (s: (typeof starters)[number]) => {
     if (mine || !confirm(`Take ${s.name} as your free starter? You can only pick one.`)) return;
     const id = newId();
-    add([s.flag, s.buddy, ...Object.entries(s.cards).flatMap(([n, k]) => Array<string>(k).fill(n))]);
+    setError("");
+    if (user) {
+      // The account's one starter is recorded and its cards added on the server.
+      try { await callServer("/api/starter", { id: s.id }); } catch (e) { return setError((e as Error).message); }
+      await syncCollection();
+    } else add([s.flag, s.buddy, ...Object.entries(s.cards).flatMap(([n, k]) => Array<string>(k).fill(n))]);
     save({ id, name: `${s.name} (starter)`, flag: s.flag, buddy: s.buddy, cards: s.cards, updated: 0 });
-    claimed.set({ id: s.id, deck: id });
+    claimed.set({ id: s.id, deck: id, user: user?.id });
     router.push(`/decks/build#${id}`);
   };
 
@@ -34,6 +46,7 @@ export function StarterPicker({ starters }: { starters: (Omit<Starter, "list"> &
           <Link href={`/decks/build#${mine.deck}`} className="underline">Open the deck</Link> or <Link href="/play" className="underline">play a game</Link>.
         </p>
       )}
+      {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {starters.map((s) => (
           <li key={s.id} className="flex flex-col rounded-xl border-2 bg-zinc-900 p-3" style={{ borderColor: worldColor(s.world) }}>

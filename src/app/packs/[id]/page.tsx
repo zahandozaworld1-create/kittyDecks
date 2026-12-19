@@ -24,7 +24,7 @@ export default async function SetPage({ params }: { params: Promise<{ id: string
           <a href={set.wiki} target="_blank" rel="noreferrer" className="underline">Set on the wiki</a>
         </p>
       </div>
-      <BoxOpener cards={cardsOf(set.id)} kind={set.kind} />
+      <BoxOpener setId={set.id} cards={cardsOf(set.id)} kind={set.kind} />
     </div>
   );
 }

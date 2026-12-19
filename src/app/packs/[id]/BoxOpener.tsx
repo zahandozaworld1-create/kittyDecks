@@ -1,22 +1,33 @@
 "use client";
 import { useState } from "react";
 import { openBox, type Card, type Kind, type Pulled } from "@/lib/packs";
-import { useCollection } from "@/lib/collection";
+import { openBoxOnServer, useCollection } from "@/lib/collection";
+import { useUser } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
 
 const ORDER = ["SECRET", "BR", "SP", "AR", "ER", "SR", "PR", "PREMIUM RARE", "INFINITE RARE", "CR", "FR", "RRR", "RR", "R", "U", "C"];
 
-export function BoxOpener({ cards, kind }: { cards: Card[]; kind: Kind }) {
+export function BoxOpener({ setId, cards, kind }: { setId: string; cards: Card[]; kind: Kind }) {
   const { add } = useCollection();
+  const user = useUser();
   const [box, setBox] = useState<Pulled[][] | null>(null);
   const [shown, setShown] = useState(0); // packs opened so far
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
 
-  // shortcut: boxes are rolled in the browser, so pulls can be faked; move to a server function with accounts.
-  const newBox = () => { const b = openBox(cards, kind); setBox(b); setShown(0); };
+  // Signed in: the server rolls the box and saves every card to the account at once; packs are then revealed here.
+  // Signed out: the box is rolled in this browser and cards are saved here as each pack is opened.
+  const newBox = async () => {
+    setError("");
+    if (!user) { setBox(openBox(cards, kind)); setShown(0); return; }
+    setBusy(true);
+    try { setBox(await openBoxOnServer(setId)); setShown(0); } catch (e) { setError((e as Error).message); }
+    setBusy(false);
+  };
   const openNext = (n: number) => {
     if (!box) return;
     const upto = Math.min(box.length, shown + n);
-    add(box.slice(shown, upto).flat().map((c) => c.number));
+    if (!user) add(box.slice(shown, upto).flat().map((c) => c.number));
     setShown(upto);
   };
 
@@ -26,8 +37,8 @@ export function BoxOpener({ cards, kind }: { cards: Card[]; kind: Kind }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={newBox} className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-black hover:bg-amber-300">
-          {box ? "New box" : "Open a box"}
+        <button onClick={newBox} disabled={busy} className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-black hover:bg-amber-300 disabled:opacity-50">
+          {busy ? "Opening…" : box ? "New box" : "Open a box"}
         </button>
         {box && shown < box.length && (
           <>
@@ -35,8 +46,10 @@ export function BoxOpener({ cards, kind }: { cards: Card[]; kind: Kind }) {
             <button onClick={() => openNext(box.length)} className="rounded-lg border border-zinc-700 px-3 py-2 hover:border-zinc-500">Open all</button>
           </>
         )}
-        {box && <span className="text-sm text-zinc-400">{shown} / {box.length} packs opened · saved to your collection</span>}
+        {box && <span className="text-sm text-zinc-400">{shown} / {box.length} packs opened · {user ? "whole box saved to your account" : "saved in this browser"}</span>}
       </div>
+      {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
+      {!user && !box && <p className="text-sm text-zinc-500">Not signed in: pulls are kept in this browser only and don&apos;t carry over when you sign in.</p>}
       {summary.length > 0 && (
         <p className="text-sm text-zinc-300" aria-live="polite">
           Pulled: {summary.map(([r, n]) => `${n} ${r}`).join(", ")}

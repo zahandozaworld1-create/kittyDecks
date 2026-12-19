@@ -34,7 +34,7 @@ export const USERNAME = /^[A-Za-z0-9_]{3,24}$/;
 export async function setUsername(username: string) {
   const user = state.user;
   if (!supabase || !user) return "Sign in first.";
-  const { error } = await supabase.from("profiles").upsert({ id: user.id, username });
+  const { error } = await supabase.from("profiles").update({ username }).eq("id", user.id);
   if (error) return error.code === "23505" ? "That username is taken." : error.message;
   emit({ user, username });
   return null;
