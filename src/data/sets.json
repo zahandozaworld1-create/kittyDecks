@@ -1,0 +1,650 @@
+[
+ {
+  "id": "BT01",
+  "code": "BT01",
+  "name": "Dragon Chief",
+  "kind": "booster-early",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/Booster_Set_1%3A_Dragon_Chief",
+  "cardCount": 116
+ },
+ {
+  "id": "BT02",
+  "code": "BT02",
+  "name": "Cyber Ninja Squad",
+  "kind": "booster-early",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/Booster_Set_2%3A_Cyber_Ninja_Squad",
+  "cardCount": 117
+ },
+ {
+  "id": "BT03",
+  "code": "BT03",
+  "name": "Drum's Adventures",
+  "kind": "booster",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/Booster_Set_3%3A_Drum's_Adventures",
+  "cardCount": 117
+ },
+ {
+  "id": "BT04",
+  "code": "BT04",
+  "name": "Darkness Fable",
+  "kind": "booster",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/Booster_Set_4%3A_Darkness_Fable",
+  "cardCount": 117
+ },
+ {
+  "id": "BT05",
+  "code": "BT05",
+  "name": "Break to the Future",
+  "kind": "booster",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/Booster_Set_5%3A_Break_to_the_Future",
+  "cardCount": 135
+ },
+ {
+  "id": "EB01",
+  "code": "EB01",
+  "name": "Immortal Entities",
+  "kind": "extra-early",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/Extra_Booster_1%3A_Immortal_Entities",
+  "cardCount": 54
+ },
+ {
+  "id": "EB02",
+  "code": "EB02",
+  "name": "Great Clash!! Dragon VS Danger",
+  "kind": "extra-early",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/Extra_Booster_2%3A_Great_Clash!!_Dragon_VS_Danger",
+  "cardCount": 54
+ },
+ {
+  "id": "CP01",
+  "code": "CP01",
+  "name": "Burning Valor",
+  "kind": "character",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/Character_Pack_1%3A_Burning_Valor",
+  "cardCount": 51
+ },
+ {
+  "id": "H-BT01",
+  "code": "H-BT01",
+  "name": "Neo Enforcer ver.E",
+  "kind": "booster-hundred",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/H_Booster_Set_1%3A_Neo_Enforcer_ver.E",
+  "cardCount": 120
+ },
+ {
+  "id": "H-BT01-JP",
+  "code": "H-BT01",
+  "name": "Giga Future",
+  "kind": "booster-hundred",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/H_Booster_Set_1%3A_Giga_Future",
+  "cardCount": 109
+ },
+ {
+  "id": "H-BT02",
+  "code": "H-BT02",
+  "name": "Galaxy Burst",
+  "kind": "booster-hundred",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/H_Booster_Set_2%3A_Galaxy_Burst",
+  "cardCount": 124
+ },
+ {
+  "id": "H-BT03",
+  "code": "H-BT03",
+  "name": "Assault of the Omni Lords",
+  "kind": "booster-hundred",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/H_Booster_Set_3%3A_Assault_of_the_Omni_Lords",
+  "cardCount": 134
+ },
+ {
+  "id": "H-BT04",
+  "code": "H-BT04",
+  "name": "Mikado Evolution",
+  "kind": "booster-hundred",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/H_Booster_Set_4%3A_Mikado_Evolution",
+  "cardCount": 126
+ },
+ {
+  "id": "H-EB01",
+  "code": "H-EB01",
+  "name": "Miracle Impack!",
+  "kind": "extra",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/H_Extra_Booster_1%3A_Miracle_Impack!",
+  "cardCount": 69
+ },
+ {
+  "id": "H-EB02",
+  "code": "H-EB02",
+  "name": "Shadow VS Hero",
+  "kind": "extra",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/H_Extra_Booster_2%3A_Shadow_VS_Hero",
+  "cardCount": 70
+ },
+ {
+  "id": "H-EB03",
+  "code": "H-EB03",
+  "name": "Lord of Hundred Thunders",
+  "kind": "extra",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/H_Extra_Booster_3%3A_Lord_of_Hundred_Thunders",
+  "cardCount": 67
+ },
+ {
+  "id": "H-EB04",
+  "code": "H-EB04",
+  "name": "Buddy Allstars+",
+  "kind": "extra",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/H_Extra_Booster_4%3A_Buddy_Allstars%2B",
+  "cardCount": 105
+ },
+ {
+  "id": "D-BT01",
+  "code": "D-BT01",
+  "name": "Unleash! Impact Dragon!!",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/D_Booster_Set_1%3A_Unleash!_Impact_Dragon!!",
+  "cardCount": 134
+ },
+ {
+  "id": "D-BT02",
+  "code": "D-BT02",
+  "name": "Roar! Invincible Dragon!!",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/D_Booster_Set_2%3A_Roar!_Invincible_Dragon!!",
+  "cardCount": 128
+ },
+ {
+  "id": "D-BT03",
+  "code": "D-BT03",
+  "name": "Annihilate! Great Demonic Dragon!!",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/D_Booster_Set_3%3A_Annihilate!_Great_Demonic_Dragon!!",
+  "cardCount": 123
+ },
+ {
+  "id": "D-BT04",
+  "code": "D-BT04",
+  "name": "Shine! Super Sun Dragon!!",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/D_Booster_Set_4%3A_Shine!_Super_Sun_Dragon!!",
+  "cardCount": 124
+ },
+ {
+  "id": "D-BT01A",
+  "code": "D-BT01A",
+  "name": "Buddy Rave",
+  "kind": "compilation",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/D_Booster_Set_Alternative_1%3A_Buddy_Rave",
+  "cardCount": 149
+ },
+ {
+  "id": "D-BT02A",
+  "code": "D-BT02A",
+  "name": "Four Dimensions",
+  "kind": "compilation",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/D_Booster_Set_Alternative_2%3A_Four_Dimensions",
+  "cardCount": 121
+ },
+ {
+  "id": "D-EB01",
+  "code": "D-EB01",
+  "name": "Buddyfight Collection",
+  "kind": "extra",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/D_Extra_Booster_1%3A_Buddyfight_Collection",
+  "cardCount": 63
+ },
+ {
+  "id": "D-EB02",
+  "code": "D-EB02",
+  "name": "Super Hero's Great War Z",
+  "kind": "extra",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/D_Extra_Booster_2%3A_Super_Hero's_Great_War_Z",
+  "cardCount": 67
+ },
+ {
+  "id": "D-EB03",
+  "code": "D-EB03",
+  "name": "Heaven & Hell",
+  "kind": "extra",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/D_Extra_Booster_3%3A_Heaven_%26_Hell",
+  "cardCount": 64
+ },
+ {
+  "id": "D-CBT",
+  "code": "D-CBT",
+  "name": "Dragon Fighters",
+  "kind": "climax",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/D_Climax_Booster%3A_Dragon_Fighters",
+  "cardCount": 132
+ },
+ {
+  "id": "X-BT01",
+  "code": "X-BT01",
+  "name": "The Dark Lord's Rebirth",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Booster_Set_1%3A_The_Dark_Lord's_Rebirth",
+  "cardCount": 135
+ },
+ {
+  "id": "X-BT02",
+  "code": "X-BT02",
+  "name": "Chaos Control Crisis",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Booster_Set_2%3A_Chaos_Control_Crisis",
+  "cardCount": 129
+ },
+ {
+  "id": "X-BT03",
+  "code": "X-BT03",
+  "name": "Overturn! Thunder Empire!",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Booster_Set_3%3A_Overturn!_Thunder_Empire!",
+  "cardCount": 118
+ },
+ {
+  "id": "X-BT04",
+  "code": "X-BT04",
+  "name": "Rainbow Striker",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Booster_Set_4%3A_Rainbow_Striker",
+  "cardCount": 119
+ },
+ {
+  "id": "X-BT01A",
+  "code": "X-BT01A",
+  "name": "Crossing Generations",
+  "kind": "compilation",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Booster_Set_Alternative_1%3A_Crossing_Generations",
+  "cardCount": 164
+ },
+ {
+  "id": "X-BT02A",
+  "code": "X-BT02A",
+  "name": "Evolution & Mutation",
+  "kind": "compilation",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Booster_Set_Alternative_2%3A_Evolution_%26_Mutation",
+  "cardCount": 164
+ },
+ {
+  "id": "X-BT03A",
+  "code": "X-BT03A",
+  "name": "LVL Up! Heroes & Adventurers!",
+  "kind": "compilation",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Booster_Set_Alternative_3%3A_LVL_Up!_Heroes_%26_Adventurers!",
+  "cardCount": 165
+ },
+ {
+  "id": "X-BT04A",
+  "code": "X-BT04A",
+  "name": "New World Chaos",
+  "kind": "compilation",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Booster_Set_Alternative_4%3A_New_World_Chaos",
+  "cardCount": 140
+ },
+ {
+  "id": "X-CP01",
+  "code": "X-CP01",
+  "name": "Extreme!! 100 Yen Dragon",
+  "kind": "character",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Character_Pack_1%3A_Extreme!!_100_Yen_Dragon",
+  "cardCount": 82
+ },
+ {
+  "id": "X-CP02",
+  "code": "X-CP02",
+  "name": "Excessive!! 100 Yen Star Dragon",
+  "kind": "character",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Character_Pack_2%3A_Excessive!!_100_Yen_Star_Dragon",
+  "cardCount": 82
+ },
+ {
+  "id": "X-CP03",
+  "code": "X-CP03",
+  "name": "Alright!! 100 Yen Darkness Dragon",
+  "kind": "character",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Character_Pack_3%3A_Alright!!_100_Yen_Darkness_Dragon",
+  "cardCount": 82
+ },
+ {
+  "id": "X-CBT01",
+  "code": "X-CBT01",
+  "name": "Strongest Batzz Awakened ~Red Thunder Emperor~",
+  "kind": "climax",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Climax_Booster_1%3A_Strongest_Batzz_Awakened_~Red_Thunder_Emperor~",
+  "cardCount": 84
+ },
+ {
+  "id": "X-CBT02",
+  "code": "X-CBT02",
+  "name": "Worst Batzz Awakened ~Black Autodeity~",
+  "kind": "climax",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Climax_Booster_2%3A_Worst_Batzz_Awakened_~Black_Autodeity~",
+  "cardCount": 84
+ },
+ {
+  "id": "X-CBT",
+  "code": "X-CBT",
+  "name": "Driven to Disorder",
+  "kind": "compilation",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Climax_Booster%3A_Driven_to_Disorder",
+  "cardCount": 166
+ },
+ {
+  "id": "X-UB01",
+  "code": "X-UB01",
+  "name": "Buddy Quest ～Adventurer VS Demon Lord～",
+  "kind": "ultimate",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Ultimate_Booster_1%3A_Buddy_Quest_%EF%BD%9EAdventurer_VS_Demon_Lord%EF%BD%9E",
+  "cardCount": 80
+ },
+ {
+  "id": "X-UB02",
+  "code": "X-UB02",
+  "name": "Hero's Great War NEW GENERATIONS",
+  "kind": "ultimate",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Ultimate_Booster_2%3A_Hero's_Great_War_NEW_GENERATIONS",
+  "cardCount": 80
+ },
+ {
+  "id": "X-UB03",
+  "code": "X-UB03",
+  "name": "Complete Chaos",
+  "kind": "ultimate",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/X_Ultimate_Booster_3%3A_Complete_Chaos",
+  "cardCount": 68
+ },
+ {
+  "id": "X2-BT01",
+  "code": "X2-BT01",
+  "name": "Buddy Legends",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X2_Booster_Set_1%3A_Buddy_Legends",
+  "cardCount": 85
+ },
+ {
+  "id": "X2-BT01A",
+  "code": "X2-BT01A",
+  "name": "Solar Strife",
+  "kind": "compilation",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/X2_Booster_Set_Alternative_1%3A_Solar_Strife",
+  "cardCount": 120
+ },
+ {
+  "id": "S-BT01",
+  "code": "S-BT01",
+  "name": "Gargantua Awakened",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Booster_Set_1%3A_Gargantua_Awakened",
+  "cardCount": 98
+ },
+ {
+  "id": "S-BT02",
+  "code": "S-BT02",
+  "name": "Dimension Destroyer",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Booster_Set_2%3A_Dimension_Destroyer",
+  "cardCount": 92
+ },
+ {
+  "id": "S-BT03",
+  "code": "S-BT03",
+  "name": "True Awakening of Deities",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Booster_Set_3%3A_True_Awakening_of_Deities",
+  "cardCount": 88
+ },
+ {
+  "id": "S-BT04",
+  "code": "S-BT04",
+  "name": "Drago Knight",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Booster_Set_4%3A_Drago_Knight",
+  "cardCount": 87
+ },
+ {
+  "id": "S-BT05",
+  "code": "S-BT05",
+  "name": "War of Dragods",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Booster_Set_5%3A_War_of_Dragods",
+  "cardCount": 87
+ },
+ {
+  "id": "S-BT06",
+  "code": "S-BT06",
+  "name": "Soaring Superior Deity Dragon",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Booster_Set_6%3A_Soaring_Superior_Deity_Dragon",
+  "cardCount": 86
+ },
+ {
+  "id": "S-BT07",
+  "code": "S-BT07",
+  "name": "Perfected Time Ruler",
+  "kind": "booster-secret",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Booster_Set_7%3A_Perfected_Time_Ruler",
+  "cardCount": 86
+ },
+ {
+  "id": "S-BT01A",
+  "code": "S-BT01A",
+  "name": "Buddy Lineage",
+  "kind": "compilation",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Booster_Set_Alternative_1%3A_Buddy_Lineage",
+  "cardCount": 129
+ },
+ {
+  "id": "S-BT02A",
+  "code": "S-BT02A",
+  "name": "Blazing Overclash",
+  "kind": "compilation",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Booster_Set_Alternative_2%3A_Blazing_Overclash",
+  "cardCount": 110
+ },
+ {
+  "id": "S-CP01",
+  "code": "S-CP01",
+  "name": "Deity 100 Yen Dragon",
+  "kind": "character",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Character_Pack_1%3A_Deity_100_Yen_Dragon",
+  "cardCount": 63
+ },
+ {
+  "id": "S-CBT01",
+  "code": "S-CBT01",
+  "name": "Golden Garga",
+  "kind": "climax",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Climax_Booster_1%3A_Golden_Garga",
+  "cardCount": 84
+ },
+ {
+  "id": "S-CBT02",
+  "code": "S-CBT02",
+  "name": "Violence Vanity",
+  "kind": "climax",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Climax_Booster_2%3A_Violence_Vanity",
+  "cardCount": 84
+ },
+ {
+  "id": "S-CBT03",
+  "code": "S-CBT03",
+  "name": "Ultimate Unite",
+  "kind": "climax",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Climax_Booster_3%3A_Ultimate_Unite",
+  "cardCount": 84
+ },
+ {
+  "id": "S-UB01",
+  "code": "S-UB01",
+  "name": "Superhero Wars Ω -Advent of Cosmoman!-",
+  "kind": "ultimate",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_1%3A_Superhero_Wars_%CE%A9_-Advent_of_Cosmoman!-",
+  "cardCount": 60
+ },
+ {
+  "id": "S-UB02",
+  "code": "S-UB02",
+  "name": "Miracle Fighters ～Miko & Mel～",
+  "kind": "ultimate",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_2%3A_Miracle_Fighters_%EF%BD%9EMiko_%26_Mel%EF%BD%9E",
+  "cardCount": 60
+ },
+ {
+  "id": "S-UB03",
+  "code": "S-UB03",
+  "name": "Buddy Chronicle",
+  "kind": "ultimate",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_3%3A_Buddy_Chronicle",
+  "cardCount": 65
+ },
+ {
+  "id": "S-UB04",
+  "code": "S-UB04",
+  "name": "Buddy Again Vol.1 ～Welcome Back Heisei Fighters～",
+  "kind": "ultimate",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_4%3A_Buddy_Again_Vol.1_%EF%BD%9EWelcome_Back_Heisei_Fighters%EF%BD%9E",
+  "cardCount": 68
+ },
+ {
+  "id": "S-UB05",
+  "code": "S-UB05",
+  "name": "Buddy Again Vol.2 Super Buddy Wars EX",
+  "kind": "ultimate",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_5%3A_Buddy_Again_Vol.2_Super_Buddy_Wars_EX",
+  "cardCount": 67
+ },
+ {
+  "id": "S-UB06",
+  "code": "S-UB06",
+  "name": "Buddy Again Vol.3 Beyond the Ages",
+  "kind": "ultimate",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_6%3A_Buddy_Again_Vol.3_Beyond_the_Ages",
+  "cardCount": 66
+ },
+ {
+  "id": "S-UB-C01",
+  "code": "S-UB-C01",
+  "name": "Detective Conan",
+  "kind": "ultimate",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_Cross_1%3A_Detective_Conan",
+  "cardCount": 72
+ },
+ {
+  "id": "S-UB-C02",
+  "code": "S-UB-C02",
+  "name": "BanG Dream! Girls Band Party!☆PICO",
+  "kind": "ultimate",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_Cross_2%3A_BanG_Dream!_Girls_Band_Party!%E2%98%86PICO",
+  "cardCount": 5
+ },
+ {
+  "id": "S-UB-C03",
+  "code": "S-UB-C03",
+  "name": "THE IDOLM@STER CINDERELLA GIRLS Theater",
+  "kind": "ultimate",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_Cross_3%3A_THE_IDOLM%40STER_CINDERELLA_GIRLS_Theater",
+  "cardCount": 3
+ },
+ {
+  "id": "S-UB-C04",
+  "code": "S-UB-C04",
+  "name": "GeGeGe no Kitaro",
+  "kind": "ultimate",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_Cross_4%3A_GeGeGe_no_Kitaro",
+  "cardCount": 81
+ },
+ {
+  "id": "S-UB-C05",
+  "code": "S-UB-C05",
+  "name": "SSSS.Gridman",
+  "kind": "ultimate",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_Cross_5%3A_SSSS.Gridman",
+  "cardCount": 81
+ },
+ {
+  "id": "S-UB-C06",
+  "code": "S-UB-C06",
+  "name": "Sword Art Online",
+  "kind": "ultimate",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_Cross_6%3A_Sword_Art_Online",
+  "cardCount": 83
+ },
+ {
+  "id": "S-UB-C07",
+  "code": "S-UB-C07",
+  "name": "Medabots",
+  "kind": "ultimate",
+  "lang": "JP",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Ultimate_Booster_Cross_7%3A_Medabots",
+  "cardCount": 80
+ }
+]

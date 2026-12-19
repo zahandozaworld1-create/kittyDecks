@@ -1,0 +1,25 @@
+import setsJson from "@/data/sets.json";
+import cardsJson from "@/data/cards.json";
+import startersJson from "@/data/starters.json";
+import type { Card, Kind } from "@/lib/packs";
+
+export type SetInfo = { id: string; code: string; name: string; kind: Kind; lang: "EN" | "JP"; wiki: string; cardCount: number };
+export const sets = setsJson as SetInfo[];
+export type Starter = { id: string; name: string; wiki: string; world: string; flag: string; buddy: string; cards: Record<string, number>; list: Card[] };
+// The original Trial Decks: the real game's starter decks, and where players got their first flag.
+export const starters = startersJson as unknown as Starter[];
+export const cards = [...(cardsJson as Card[]), ...starters.flatMap((s) => s.list)];
+// Booster sets plus the Trial Decks, for the card list's set filter.
+export const setOptions = [...sets, ...starters.map((s) => ({ id: s.id, code: s.id, name: `${s.name} (Trial Deck)` }))];
+export const setById = (id: string) => sets.find((s) => s.id === id);
+export const cardsOf = (id: string) => cards.filter((c) => c.set === id);
+
+export const SERIES: { name: string; test: (s: SetInfo) => boolean }[] = [
+  { name: "Original", test: (s) => /^(BT|EB|CP)/.test(s.code) },
+  { name: "Hundred", test: (s) => s.code.startsWith("H-") },
+  { name: "D", test: (s) => s.code.startsWith("D-") },
+  { name: "X", test: (s) => s.code.startsWith("X-") },
+  { name: "X2", test: (s) => s.code.startsWith("X2-") },
+  { name: "Ace", test: (s) => s.code.startsWith("S-") && !s.code.startsWith("S-UB-C") },
+  { name: "Crossover", test: (s) => s.code.startsWith("S-UB-C") },
+];

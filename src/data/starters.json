@@ -1,0 +1,1359 @@
+[
+ {
+  "id": "TD01",
+  "name": "Dominant Dragons",
+  "wiki": "https://buddyfight.fandom.com/wiki/Trial_Deck_1%3A_Dominant_Dragons",
+  "world": "Dragon World",
+  "flag": "TD01/0017",
+  "buddy": "TD01/0003",
+  "cards": {
+   "TD01/0001": 2,
+   "TD01/0002": 4,
+   "TD01/0003": 4,
+   "TD01/0004": 3,
+   "TD01/0005": 4,
+   "TD01/0006": 4,
+   "TD01/0007": 4,
+   "TD01/0008": 2,
+   "TD01/0009": 4,
+   "TD01/0010": 2,
+   "TD01/0011": 4,
+   "TD01/0012": 4,
+   "TD01/0013": 3,
+   "TD01/0014": 3,
+   "TD01/0015": 3
+  },
+  "list": [
+   {
+    "set": "TD01",
+    "number": "TD01/0001",
+    "name": "Gigant Sword Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Gigant_Sword_Dragon"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0002",
+    "name": "Jamadhar Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Jamadhar_Dragon"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0003",
+    "name": "Rising Flare Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Rising_Flare_Dragon"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0004",
+    "name": "Extreme Sword Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Extreme_Sword_Dragon"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0005",
+    "name": "Thousand Rapier Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Thousand_Rapier_Dragon"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0006",
+    "name": "Bear-Trap Fang Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Bear-Trap_Fang_Dragon"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0007",
+    "name": "Systemic Dagger Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Systemic_Dagger_Dragon"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0008",
+    "name": "Bronze Shield Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Bronze_Shield_Dragon"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0009",
+    "name": "Dragonic Grimoire",
+    "type": "Spell",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragonic_Grimoire"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0010",
+    "name": "Dragon Breath",
+    "type": "Spell",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragon_Breath"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0011",
+    "name": "Dragoenergy",
+    "type": "Spell",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragoenergy"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0012",
+    "name": "Green Dragon Shield",
+    "type": "Spell",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Green_Dragon_Shield"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0013",
+    "name": "Dragonblade, Dragobrave",
+    "type": "Item",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragonblade%2C_Dragobrave"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0014",
+    "name": "Dragonblade, Dragofearless",
+    "type": "Item",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragonblade%2C_Dragofearless"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0015",
+    "name": "Gargantua Punisher!!",
+    "type": "Impact",
+    "world": "Dragon World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Gargantua_Punisher!!"
+   },
+   {
+    "set": "TD01",
+    "number": "TD01/0017",
+    "name": "Dragon World (card)",
+    "type": "Flag",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragon_World_(card)"
+   }
+  ]
+ },
+ {
+  "id": "TD02",
+  "name": "Savage Steel",
+  "wiki": "https://buddyfight.fandom.com/wiki/Trial_Deck_2%3A_Savage_Steel",
+  "world": "Danger World",
+  "flag": "TD02/0017",
+  "buddy": "TD02/0003",
+  "cards": {
+   "TD02/0001": 2,
+   "TD02/0002": 4,
+   "TD02/0003": 4,
+   "TD02/0004": 2,
+   "TD02/0005": 4,
+   "TD02/0006": 4,
+   "TD02/0007": 2,
+   "TD02/0008": 4,
+   "TD02/0009": 4,
+   "TD02/0010": 3,
+   "TD02/0011": 4,
+   "TD02/0012": 3,
+   "TD02/0013": 4,
+   "TD02/0014": 3,
+   "TD02/0015": 3
+  },
+  "list": [
+   {
+    "set": "TD02",
+    "number": "TD02/0001",
+    "name": "Armorknight Black Drake",
+    "type": "Monster",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Armorknight_Black_Drake"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0002",
+    "name": "Armorknight Griffin",
+    "type": "Monster",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Armorknight_Griffin"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0003",
+    "name": "Armorknight Cerberus",
+    "type": "Monster",
+    "world": "Danger World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Armorknight_Cerberus"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0004",
+    "name": "Armorknight Minotaur",
+    "type": "Monster",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Armorknight_Minotaur"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0005",
+    "name": "Armorknight Ogre",
+    "type": "Monster",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Armorknight_Ogre"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0006",
+    "name": "Armorknight Hellhound",
+    "type": "Monster",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Armorknight_Hellhound"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0007",
+    "name": "Armorknight Wizard",
+    "type": "Monster",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Armorknight_Wizard"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0008",
+    "name": "Armorknight Eagle",
+    "type": "Monster",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Armorknight_Eagle"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0009",
+    "name": "Crimson Slash",
+    "type": "Spell",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Crimson_Slash"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0010",
+    "name": "Survival Chance",
+    "type": "Spell",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Survival_Chance"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0011",
+    "name": "Battle Aura Circle",
+    "type": "Spell",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Battle_Aura_Circle"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0012",
+    "name": "Invigorating Breath",
+    "type": "Spell",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Invigorating_Breath"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0013",
+    "name": "Hysteric Spear",
+    "type": "Item",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Hysteric_Spear"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0014",
+    "name": "Boulder Piercing Spear",
+    "type": "Item",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Boulder_Piercing_Spear"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0015",
+    "name": "Drill Bunker!!",
+    "type": "Impact",
+    "world": "Danger World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Drill_Bunker!!"
+   },
+   {
+    "set": "TD02",
+    "number": "TD02/0017",
+    "name": "Danger World (card)",
+    "type": "Flag",
+    "world": "Danger World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Danger_World_(card)"
+   }
+  ]
+ },
+ {
+  "id": "TD03",
+  "name": "Dragonic Force",
+  "wiki": "https://buddyfight.fandom.com/wiki/Trial_Deck_3%3A_Dragonic_Force",
+  "world": "Dragon World",
+  "flag": "TD03/0019",
+  "buddy": "TD03/0002",
+  "cards": {
+   "TD03/0001": 2,
+   "TD03/0002": 2,
+   "TD03/0003": 4,
+   "TD03/0004": 4,
+   "TD03/0005": 2,
+   "TD03/0006": 4,
+   "TD03/0007": 4,
+   "TD03/0008": 3,
+   "TD03/0009": 2,
+   "TD03/0010": 2,
+   "TD03/0011": 2,
+   "TD03/0012": 3,
+   "TD03/0013": 2,
+   "TD03/0014": 2,
+   "TD03/0015": 4,
+   "TD03/0016": 3,
+   "TD03/0017": 3,
+   "TD03/0018": 3
+  },
+  "list": [
+   {
+    "set": "TD03",
+    "number": "TD03/0001",
+    "name": "Jackknife \"Thunder Storm\"",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Jackknife_%22Thunder_Storm%22"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0002",
+    "name": "Jackknife \"Dispersal\"",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Jackknife_%22Dispersal%22"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0003",
+    "name": "Gust Charging Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Gust_Charging_Dragon"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0004",
+    "name": "Jackknife Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Jackknife_Dragon"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0005",
+    "name": "Hammer Mace Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Hammer_Mace_Dragon"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0006",
+    "name": "Zantetsunodachi Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Zantetsunodachi_Dragon"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0007",
+    "name": "Grave Horn Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Grave_Horn_Dragon"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0008",
+    "name": "Slashknife Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Slashknife_Dragon"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0009",
+    "name": "Latale Shield Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Latale_Shield_Dragon"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0010",
+    "name": "Bronze Shield Dragon",
+    "type": "Monster",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Bronze_Shield_Dragon"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0011",
+    "name": "Jackknife Braveheart",
+    "type": "Spell",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Jackknife_Braveheart"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0012",
+    "name": "Dragon Flame",
+    "type": "Spell",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragon_Flame"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0013",
+    "name": "Dragoenergy",
+    "type": "Spell",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragoenergy"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0014",
+    "name": "Dragonic Charge",
+    "type": "Spell",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragonic_Charge"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0015",
+    "name": "Green Dragon Shield",
+    "type": "Spell",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Green_Dragon_Shield"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0016",
+    "name": "Dragonblade, Dragobrave",
+    "type": "Item",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragonblade%2C_Dragobrave"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0017",
+    "name": "Dragonblade, Dragofearless",
+    "type": "Item",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragonblade%2C_Dragofearless"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0018",
+    "name": "Dragonic Punisher",
+    "type": "Impact",
+    "world": "Dragon World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragonic_Punisher"
+   },
+   {
+    "set": "TD03",
+    "number": "TD03/0019",
+    "name": "Dragon World (card)",
+    "type": "Flag",
+    "world": "Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dragon_World_(card)"
+   }
+  ]
+ },
+ {
+  "id": "TD04",
+  "name": "Braves Explosion",
+  "wiki": "https://buddyfight.fandom.com/wiki/Trial_Deck_4%3A_Braves_Explosion",
+  "world": "Dungeon World",
+  "flag": "TD04/0020",
+  "buddy": "TD04/0002",
+  "cards": {
+   "TD04/0001": 2,
+   "TD04/0002": 2,
+   "TD04/0003": 3,
+   "TD04/0004": 2,
+   "TD04/0005": 4,
+   "TD04/0006": 3,
+   "TD04/0007": 4,
+   "TD04/0008": 2,
+   "TD04/0009": 3,
+   "TD04/0010": 2,
+   "TD04/0011": 2,
+   "TD04/0012": 3,
+   "TD04/0013": 2,
+   "TD04/0014": 4,
+   "TD04/0015": 3,
+   "TD04/0016": 3,
+   "TD04/0017": 3,
+   "TD04/0018": 2,
+   "TD04/0019": 2
+  },
+  "list": [
+   {
+    "set": "TD04",
+    "number": "TD04/0001",
+    "name": "Silver Warrior, Quenzwei",
+    "type": "Monster",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Silver_Warrior%2C_Quenzwei"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0002",
+    "name": "Legendary Warrior, Gao",
+    "type": "Monster",
+    "world": "Dungeon World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Legendary_Warrior%2C_Gao"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0003",
+    "name": "Monk of Bread Deity, Prios",
+    "type": "Monster",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Monk_of_Bread_Deity%2C_Prios"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0004",
+    "name": "Craftsman, Baku",
+    "type": "Monster",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Craftsman%2C_Baku"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0005",
+    "name": "Dachs, Cobalt",
+    "type": "Monster",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dachs%2C_Cobalt"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0006",
+    "name": "Master Thief, Strohl Bird",
+    "type": "Monster",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Master_Thief%2C_Strohl_Bird"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0007",
+    "name": "Fledgling Warrior, Ocker Glaser",
+    "type": "Monster",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Fledgling_Warrior%2C_Ocker_Glaser"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0008",
+    "name": "Sage, Kuguru",
+    "type": "Monster",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Sage%2C_Kuguru"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0009",
+    "name": "Mameshiba, Cobalt",
+    "type": "Monster",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Mameshiba%2C_Cobalt"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0010",
+    "name": "Rolling Stone",
+    "type": "Spell",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Rolling_Stone"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0011",
+    "name": "Oracle of Tuval",
+    "type": "Spell",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Oracle_of_Tuval"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0012",
+    "name": "Pillar of Fire",
+    "type": "Spell",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Pillar_of_Fire"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0013",
+    "name": "Dungeon Pit",
+    "type": "Spell",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dungeon_Pit"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0014",
+    "name": "Divine Protection of Shalsana",
+    "type": "Spell",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Divine_Protection_of_Shalsana"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0015",
+    "name": "Mission Card \"Form a Party!\"",
+    "type": "Spell",
+    "world": "Dungeon World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Mission_Card_%22Form_a_Party!%22"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0016",
+    "name": "Mission Card \"Defeat Monsters!\"",
+    "type": "Spell",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Mission_Card_%22Defeat_Monsters!%22"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0017",
+    "name": "Conquering Blade, Dungeon Domination",
+    "type": "Item",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Conquering_Blade%2C_Dungeon_Domination"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0018",
+    "name": "Origin Blade, Enemy Breaker",
+    "type": "Item",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Origin_Blade%2C_Enemy_Breaker"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0019",
+    "name": "Dead End Crush!",
+    "type": "Impact",
+    "world": "Dungeon World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dead_End_Crush!"
+   },
+   {
+    "set": "TD04",
+    "number": "TD04/0020",
+    "name": "Dungeon World (card)",
+    "type": "Flag",
+    "world": "Dungeon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dungeon_World_(card)"
+   }
+  ]
+ },
+ {
+  "id": "TD05",
+  "name": "Ninja Onslaught",
+  "wiki": "https://buddyfight.fandom.com/wiki/Trial_Deck_5%3A_Ninja_Onslaught",
+  "world": "Katana World",
+  "flag": "TD05/0020",
+  "buddy": "TD05/0001",
+  "cards": {
+   "TD05/0001": 4,
+   "TD05/0002": 2,
+   "TD05/0003": 4,
+   "TD05/0004": 2,
+   "TD05/0005": 4,
+   "TD05/0006": 2,
+   "TD05/0007": 4,
+   "TD05/0008": 4,
+   "TD05/0009": 3,
+   "TD05/0010": 3,
+   "TD05/0011": 2,
+   "TD05/0012": 3,
+   "TD05/0013": 1,
+   "TD05/0014": 2,
+   "TD05/0015": 4,
+   "TD05/0016": 4,
+   "TD05/0017": 1,
+   "TD05/0018": 1,
+   "TD05/0019": 1
+  },
+  "list": [
+   {
+    "set": "TD05",
+    "number": "TD05/0001",
+    "name": "Noble Ninja, Momochitanba",
+    "type": "Monster",
+    "world": "Katana World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Noble_Ninja%2C_Momochitanba"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0002",
+    "name": "Lethal Sword Ninja, Zantetsu",
+    "type": "Monster",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Lethal_Sword_Ninja%2C_Zantetsu"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0003",
+    "name": "Wandering Ninja, Tobikato",
+    "type": "Monster",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Wandering_Ninja%2C_Tobikato"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0004",
+    "name": "Agent Ninja, Linzo",
+    "type": "Monster",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Agent_Ninja%2C_Linzo"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0005",
+    "name": "Tsukikage, Blademaster Mode",
+    "type": "Monster",
+    "world": "Katana World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Tsukikage%2C_Blademaster_Mode"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0006",
+    "name": "Electro Ninja, Electric Teru",
+    "type": "Monster",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Electro_Ninja%2C_Electric_Teru"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0007",
+    "name": "Stealth Ninja, Kirikakure Saizo",
+    "type": "Monster",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Stealth_Ninja%2C_Kirikakure_Saizo"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0008",
+    "name": "Accelerate Ninja, Hayate",
+    "type": "Monster",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Accelerate_Ninja%2C_Hayate"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0009",
+    "name": "Demon Way, Geppakugiri",
+    "type": "Spell",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Demon_Way%2C_Geppakugiri"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0010",
+    "name": "Demon Way, Noroihikagami",
+    "type": "Spell",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Demon_Way%2C_Noroihikagami"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0011",
+    "name": "Shooting Cross Knives, Right-hand",
+    "type": "Spell",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Shooting_Cross_Knives%2C_Right-hand"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0012",
+    "name": "Ninja Arts, Steel Ball",
+    "type": "Spell",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Ninja_Arts%2C_Steel_Ball"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0013",
+    "name": "Clear Serenity",
+    "type": "Spell",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Clear_Serenity"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0014",
+    "name": "Art of Item Blasting",
+    "type": "Spell",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Art_of_Item_Blasting"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0015",
+    "name": "Art of Body Replacement",
+    "type": "Spell",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Art_of_Body_Replacement"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0016",
+    "name": "Ninja Blade, Kurogachi",
+    "type": "Item",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Ninja_Blade%2C_Kurogachi"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0017",
+    "name": "Secret Sword, Lethal Formation",
+    "type": "Impact",
+    "world": "Katana World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Secret_Sword%2C_Lethal_Formation"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0018",
+    "name": "Secret Sword, Shooting Star",
+    "type": "Impact",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Secret_Sword%2C_Shooting_Star"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0019",
+    "name": "Secret Sword, Moon Fang",
+    "type": "Impact",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Secret_Sword%2C_Moon_Fang"
+   },
+   {
+    "set": "TD05",
+    "number": "TD05/0020",
+    "name": "Katana World (card)",
+    "type": "Flag",
+    "world": "Katana World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Katana_World_(card)"
+   }
+  ]
+ },
+ {
+  "id": "TD06",
+  "name": "Dark Pulse",
+  "wiki": "https://buddyfight.fandom.com/wiki/Trial_Deck_6%3A_Dark_Pulse",
+  "world": "Darkness Dragon World",
+  "flag": "TD06/0019",
+  "buddy": "TD06/0001",
+  "cards": {
+   "TD06/0001": 2,
+   "TD06/0002": 2,
+   "TD06/0003": 4,
+   "TD06/0004": 4,
+   "TD06/0005": 2,
+   "TD06/0006": 4,
+   "TD06/0007": 4,
+   "TD06/0008": 2,
+   "TD06/0009": 3,
+   "TD06/0010": 2,
+   "TD06/0011": 2,
+   "TD06/0012": 4,
+   "TD06/0013": 2,
+   "TD06/0014": 2,
+   "TD06/0015": 4,
+   "TD06/0016": 2,
+   "TD06/0017": 4,
+   "TD06/0018": 2
+  },
+  "list": [
+   {
+    "set": "TD06",
+    "number": "TD06/0001",
+    "name": "Purgatory Knights, Malice Force Dragon",
+    "type": "Monster",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Purgatory_Knights%2C_Malice_Force_Dragon"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0002",
+    "name": "There is Only Death, Dalleon",
+    "type": "Monster",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/There_is_Only_Death%2C_Dalleon"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0003",
+    "name": "Black Dragon, Dividers",
+    "type": "Monster",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Black_Dragon%2C_Dividers"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0004",
+    "name": "Death Ruler, Abriel",
+    "type": "Monster",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Death_Ruler%2C_Abriel"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0005",
+    "name": "Black Dragon, Tarandus",
+    "type": "Monster",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Black_Dragon%2C_Tarandus"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0006",
+    "name": "Purgatory Knights, Giant Scissor Dragon",
+    "type": "Monster",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Purgatory_Knights%2C_Giant_Scissor_Dragon"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0007",
+    "name": "Black Dragon, Death Gracia",
+    "type": "Monster",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Black_Dragon%2C_Death_Gracia"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0008",
+    "name": "Black Dragon, Decipiens",
+    "type": "Monster",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Black_Dragon%2C_Decipiens"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0009",
+    "name": "Purgatory Knights, Blackknife Dragon",
+    "type": "Monster",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Purgatory_Knights%2C_Blackknife_Dragon"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0010",
+    "name": "Death Ruler, Alea",
+    "type": "Monster",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Death_Ruler%2C_Alea"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0011",
+    "name": "Death Damage",
+    "type": "Spell",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Death_Damage"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0012",
+    "name": "Sudden DEATH!",
+    "type": "Spell",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Sudden_DEATH!"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0013",
+    "name": "Vampire Fang",
+    "type": "Spell",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Vampire_Fang"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0014",
+    "name": "Black Revenger",
+    "type": "Spell",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Black_Revenger"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0015",
+    "name": "Midnight Shadow",
+    "type": "Spell",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Midnight_Shadow"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0016",
+    "name": "Death Claw, Grim Reaper",
+    "type": "Item",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Death_Claw%2C_Grim_Reaper"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0017",
+    "name": "Black Sword, Heartbreaker",
+    "type": "Item",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Black_Sword%2C_Heartbreaker"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0018",
+    "name": "Demonic Strike Arts, Death Requiem",
+    "type": "Impact",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Demonic_Strike_Arts%2C_Death_Requiem"
+   },
+   {
+    "set": "TD06",
+    "number": "TD06/0019",
+    "name": "Darkness Dragon World (card)",
+    "type": "Flag",
+    "world": "Darkness Dragon World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Darkness_Dragon_World_(card)"
+   }
+  ]
+ },
+ {
+  "id": "TD07",
+  "name": "Tomorrow! Asmodai",
+  "wiki": "https://buddyfight.fandom.com/wiki/Trial_Deck_7%3A_Tomorrow!_Asmodai",
+  "world": "Magic World",
+  "flag": "TD07/0018",
+  "buddy": "TD07/0001",
+  "cards": {
+   "TD07/0001": 2,
+   "TD07/0002": 4,
+   "TD07/0003": 3,
+   "TD07/0004": 3,
+   "TD07/0005": 3,
+   "TD07/0006": 4,
+   "TD07/0007": 3,
+   "TD07/0008": 4,
+   "TD07/0009": 2,
+   "TD07/0010": 3,
+   "TD07/0011": 2,
+   "TD07/0012": 2,
+   "TD07/0013": 4,
+   "TD07/0014": 3,
+   "TD07/0015": 2,
+   "TD07/0016": 4,
+   "TD07/0017": 3
+  },
+  "list": [
+   {
+    "set": "TD07",
+    "number": "TD07/0001",
+    "name": "Champion Wrestler Asmodai",
+    "type": "Monster",
+    "world": "Magic World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Champion_Wrestler_Asmodai"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0002",
+    "name": "Dance! Asmodai",
+    "type": "Monster",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Dance!_Asmodai"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0003",
+    "name": "Fallen Angel of Rage, Beleth",
+    "type": "Monster",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Fallen_Angel_of_Rage%2C_Beleth"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0004",
+    "name": "Demon Realm Death Metal, Valefar",
+    "type": "Monster",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Demon_Realm_Death_Metal%2C_Valefar"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0005",
+    "name": "Let's Play! Asmodai",
+    "type": "Monster",
+    "world": "Magic World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Let's_Play!_Asmodai"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0006",
+    "name": "Fallen Angel, Paimon",
+    "type": "Monster",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Fallen_Angel%2C_Paimon"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0007",
+    "name": "Demon Realm Warrior, Zepar",
+    "type": "Monster",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Demon_Realm_Warrior%2C_Zepar"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0008",
+    "name": "Event Producer Aym",
+    "type": "Monster",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Event_Producer_Aym"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0009",
+    "name": "Oops!",
+    "type": "Spell",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Oops!"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0010",
+    "name": "Key of Solomon, First Volume",
+    "type": "Spell",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Key_of_Solomon%2C_First_Volume"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0011",
+    "name": "Speed Summon",
+    "type": "Spell",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Speed_Summon"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0012",
+    "name": "Nice one!",
+    "type": "Spell",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Nice_one!"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0013",
+    "name": "Solomon's Shield",
+    "type": "Spell",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Solomon's_Shield"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0014",
+    "name": "Chillax!",
+    "type": "Spell",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Chillax!"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0015",
+    "name": "I’m Wicked!",
+    "type": "Spell",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/I%E2%80%99m_Wicked!"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0016",
+    "name": "Gunrod, Bechstein",
+    "type": "Item",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Gunrod%2C_Bechstein"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0017",
+    "name": "Asmodai Eternal Rolling Back-drop!",
+    "type": "Impact",
+    "world": "Magic World",
+    "rarity": "RR",
+    "wiki": "https://buddyfight.fandom.com/wiki/Asmodai_Eternal_Rolling_Back-drop!"
+   },
+   {
+    "set": "TD07",
+    "number": "TD07/0018",
+    "name": "Magic World (card)",
+    "type": "Flag",
+    "world": "Magic World",
+    "rarity": "C",
+    "wiki": "https://buddyfight.fandom.com/wiki/Magic_World_(card)"
+   }
+  ]
+ }
+]

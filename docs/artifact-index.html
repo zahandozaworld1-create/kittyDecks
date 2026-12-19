@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KittyDecks build status</title>
+<meta name="claude:search" content="Build status page for KittyDecks, a free Buddyfight fan site for opening packs, collecting cards and building decks. It lists what is built, what comes next and links to every source file of the Next.js project, kept here as a backup.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf8f1,#101014);--ink:light-dark(#18181b,#ececf1);--mute:light-dark(#52525b,#a1a1aa);--acc:light-dark(#b45309,#fcd34d);--line:light-dark(#e4e4e7,#27272a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:40px;line-height:1.05;margin:0 0 8px}h2{font-size:22px;margin:32px 0 8px}
+p,li{color:var(--mute)}b{color:var(--ink)}a{color:var(--acc)}
+.done li::marker{content:"✓  ";color:var(--acc)}
+code{font-size:14px;overflow-wrap:anywhere}
+.files a{display:block;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>KittyDecks: build status</h1>
+<p>A backup of the KittyDecks Next.js project while it has no GitHub repository yet. Every source file is listed below.</p>
+<h2>Built</h2>
+<ul class="done">
+<li><b>Card database:</b> 6,906 cards from 72 sets, BT01 to S-UB06 plus the 7 crossover sets, collected from the Buddyfight Wiki. Facts only: number, name, type, world, rarity.</li>
+<li><b>Pack engine:</b> boxes built slot by slot for 10 set types, tested over 10,000 boxes per type. Rates not published anywhere are marked as estimates on each set page.</li>
+<li><b>Pages:</b> Packs (open a box pack by pack), Collection (saved in the browser for now), Card list (search and filters), all in KittyDecks' own card frame.</li>
+<li><b>Deck builder:</b> search your collection or all cards, visual deck grid by card type, flag and buddy slots, live rule check (1 flag, 1 buddy, 50 or more cards, up to 4 copies per name, world fit for world flags, cards you don't own yet), text import and export. Decks save in the browser for now.</li>
+</ul>
+<h2>Next</h2>
+<ul>
+<li>Public decks and online play, after accounts.</li>
+<li>GitHub repository, then Supabase accounts and Vercel hosting.</li>
+</ul>
+<h2>Run it</h2>
+<p>With the files in a folder: <code>npm install</code>, then <code>npm run dev</code>. Tests: <code>npm test</code>. Refresh card data: <code>npm run build:cards</code>.</p>
+<h2>Source files</h2>
+<div class="files" id="files"></div>
+</main>
+<script>
+{
+const files=["package.json", "next.config.ts", "tsconfig.json", "eslint.config.mjs", "scripts/build-cards.mjs", "src/app/layout.tsx", "src/app/globals.css", "src/app/page.tsx", "src/app/packs/page.tsx", "src/app/packs/[id]/page.tsx", "src/app/packs/[id]/BoxOpener.tsx", "src/app/collection/page.tsx", "src/app/cards/page.tsx", "src/app/decks/page.tsx", "src/app/decks/DeckList.tsx", "src/app/decks/build/page.tsx", "src/app/decks/build/DeckBuilder.tsx", "src/components/CardFrame.tsx", "src/components/CardBrowser.tsx", "src/lib/packs.ts", "src/lib/deck.ts", "src/lib/decks.ts", "src/lib/store.ts", "src/lib/data.ts", "src/lib/collection.ts", "src/lib/worlds.ts", "tests/packs.test.ts", "tests/deck.test.ts", "src/data/sets.json", "src/data/cards.json"];
+const box=document.getElementById("files");
+for(const f of files){const a=document.createElement("a");a.href="src-backup/"+f.replace("[id]","_id_")+".txt";a.textContent=f;box.append(a)}
+}
+</script>
+</body>
+</html>
