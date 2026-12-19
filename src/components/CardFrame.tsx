@@ -1,14 +1,25 @@
+"use client";
+import { useState } from "react";
 import type { Pulled } from "@/lib/packs";
 import { worldColor } from "@/lib/worlds";
 
 const RARE = new Set(["RRR", "SP", "SECRET", "BR", "AR", "ER", "SR", "PR", "PREMIUM RARE", "INFINITE RARE", "CR", "FR"]);
 
-// KittyDecks' own card frame: name, type, world, rarity and number. No official art or text.
+// A card: its picture from the Buddyfight Wiki when there is one, else KittyDecks' own frame with name, type, world and rarity.
 export function CardFrame({ card, count, onClick, label }: { card: Pulled; count?: number; onClick?: () => void; label?: string }) {
   const color = worldColor(card.world);
+  const [broken, setBroken] = useState(false);
   const shiny = card.foil || card.sp || RARE.has(card.rarity);
-  const cls = `relative flex aspect-[5/7] w-full flex-col overflow-hidden rounded-xl border-2 bg-zinc-900 text-left shadow transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 ${shiny ? "kd-shiny" : ""}`;
-  const body = (
+  const cls = `relative flex aspect-[5/7] w-full flex-col overflow-hidden rounded-xl ${card.img && !broken ? "border" : "border-2"} bg-zinc-900 text-left shadow transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 ${shiny ? "kd-shiny" : ""}`;
+  const pic = card.img && !broken;
+  const body = pic ? (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- the original file, unchanged: no Next image resizing */}
+      <img src={card.img} alt={card.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-full w-full object-contain" />
+      {(card.sp || card.foil) && <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-bold text-amber-300">{card.sp ? "SP" : "Foil"}</span>}
+      {count ? <span className="absolute right-1 top-1/2 rounded-full bg-black/70 px-1.5 text-[11px] font-bold text-white">×{count}</span> : null}
+    </>
+  ) : (
     <>
       <div className="px-2 py-1.5 text-[11px] font-semibold leading-tight text-white" style={{ background: color }}>{card.name}</div>
       <div className="flex flex-1 items-center justify-center p-2">

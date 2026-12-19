@@ -1,5 +1,5 @@
 // Pack and box generation. Pure functions: pass in the set's cards and a random source.
-export type Card = { set: string; number: string; name: string; type: string; world: string; rarity: string; alt?: string[]; wiki: string };
+export type Card = { set: string; number: string; name: string; type: string; world: string; rarity: string; alt?: string[]; wiki: string; img?: string };
 export type Pulled = Card & { foil?: boolean; sp?: boolean };
 export type Kind =
   | "booster-early" | "booster" | "booster-hundred" | "booster-secret" | "compilation" | "climax"

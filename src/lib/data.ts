@@ -1,6 +1,7 @@
 import setsJson from "@/data/sets.json";
 import cardsJson from "@/data/cards.json";
 import startersJson from "@/data/starters.json";
+import imagesJson from "@/data/images.json";
 import type { Card, Kind } from "@/lib/packs";
 
 export type SetInfo = { id: string; code: string; name: string; kind: Kind; lang: "EN" | "JP"; wiki: string; cardCount: number };
@@ -8,7 +9,10 @@ export const sets = setsJson as SetInfo[];
 export type Starter = { id: string; name: string; wiki: string; world: string; flag: string; buddy: string; cards: Record<string, number>; list: Card[] };
 // The original Trial Decks: the real game's starter decks, and where players got their first flag.
 export const starters = startersJson as unknown as Starter[];
-export const cards = [...(cardsJson as Card[]), ...starters.flatMap((s) => s.list)];
+// Each card's largest picture on the Buddyfight Wiki, linked from the wiki's image server and never resized.
+const IMAGES = imagesJson as Record<string, string>;
+const img = (name: string) => { const p = IMAGES[name]; return p ? `https://static.wikia.nocookie.net/buddyfight/images/${p.replace("@", "/revision/latest?cb=")}` : undefined; };
+export const cards: Card[] = [...(cardsJson as Card[]), ...starters.flatMap((s) => s.list)].map((c) => ({ ...c, img: img(c.name) }));
 // Booster sets plus the Trial Decks, for the card list's set filter.
 export const setOptions = [...sets, ...starters.map((s) => ({ id: s.id, code: s.id, name: `${s.name} (Trial Deck)` }))];
 export const setById = (id: string) => sets.find((s) => s.id === id);
