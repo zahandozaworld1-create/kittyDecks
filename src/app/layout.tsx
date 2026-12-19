@@ -12,14 +12,14 @@ export const metadata: Metadata = {
   description: "Open Buddyfight packs, collect cards and build decks. A free fan site.",
 };
 
-const NAV = [["/packs", "Packs"], ["/collection", "Collection"], ["/decks", "My decks"], ["/decks/public", "Public decks"], ["/cards", "Card list"]];
+const NAV = [["/packs", "Packs"], ["/collection", "Collection"], ["/decks", "My decks"], ["/decks/public", "Public decks"], ["/play", "Play"], ["/cards", "Card list"]];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <header className="border-b border-zinc-800 bg-zinc-950/80">
-          <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
+          <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3">
             <Link href="/" className="text-lg font-bold text-amber-300">KittyDecks</Link>
             {NAV.map(([href, label]) => (
               <Link key={href} href={href} className="text-sm text-zinc-300 hover:text-white">{label}</Link>
