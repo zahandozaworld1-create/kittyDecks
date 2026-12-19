@@ -9,6 +9,7 @@ import { useDecks } from "@/lib/decks";
 import { useCollection } from "@/lib/collection";
 import { supabase } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
+import { CardText } from "@/components/CardText";
 import { LABEL, SLOTS, describe, draw, move, mulligan, newSide, publicSide, shuffleDeck, standAll, toggleRest, type Inst, type PublicSide, type Side, type Zone } from "@/lib/game";
 import { PHASES, actionsFor, canPlay, everyAction, fieldSize, responses, usedOf, type Action, type Info, type Phase, type Turn } from "@/lib/rules";
 import meta from "@/data/meta.json";
@@ -292,8 +293,9 @@ export function Table({ cards }: { cards: Card[] }) {
 
         <aside className="space-y-2">
           {picked && pick && (
-            <div className="fixed inset-x-2 bottom-2 z-20 space-y-2 rounded-lg border border-amber-400/60 bg-zinc-900 p-3 shadow-2xl lg:static lg:shadow-none" role="dialog" aria-label={`Move ${nameOf(picked.no)}`}>
+            <div className="fixed inset-x-2 bottom-2 z-20 max-h-[70vh] space-y-2 overflow-y-auto rounded-lg lg:max-h-none border border-amber-400/60 bg-zinc-900 p-3 shadow-2xl lg:static lg:shadow-none" role="dialog" aria-label={`Move ${nameOf(picked.no)}`}>
               <div className="text-sm font-semibold">{nameOf(picked.no)} <span className="font-normal text-zinc-400">in {LABEL[pick.zone]}</span></div>
+              <CardText card={cardOf(picked)} keywords={(infoOf(picked.no).k ?? []).map((k) => (k === "Lifelink" && infoOf(picked.no).lifelink ? `Lifelink ${infoOf(picked.no).lifelink}` : k))} />
               <div className="flex flex-wrap gap-1">
                 {rules.map((a) => (
                   <button key={a.label} className={`${btn} border-amber-500/70`} disabled={!!a.why || waiting} title={a.why ?? (waiting ? "Waiting for your opponent to respond" : undefined)}
