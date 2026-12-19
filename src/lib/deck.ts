@@ -2,7 +2,7 @@
 // 1 flag, 1 buddy monster, 50 or more other cards, at most 4 copies of a card name (the buddy is not counted).
 import type { Card } from "@/lib/packs";
 
-export type Deck = { id: string; name: string; flag?: string; buddy?: string; cards: Record<string, number>; updated: number; public?: boolean };
+export type Deck = { id: string; name: string; flag?: string; buddy?: string; cards: Record<string, number>; updated: number; public?: boolean; art?: Record<string, string> };
 export type Check = { ok: boolean; text: string };
 
 const isMonster = (c: Card) => /Monster/.test(c.type);

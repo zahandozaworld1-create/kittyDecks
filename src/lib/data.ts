@@ -9,10 +9,12 @@ export const sets = setsJson as SetInfo[];
 export type Starter = { id: string; name: string; wiki: string; world: string; flag: string; buddy: string; cards: Record<string, number>; list: Card[] };
 // The original Trial Decks: the real game's starter decks, and where players got their first flag.
 export const starters = startersJson as unknown as Starter[];
-// Each card's largest picture on the Buddyfight Wiki, linked from the wiki's image server and never resized.
-const IMAGES = imagesJson as Record<string, string>;
-const img = (name: string) => { const p = IMAGES[name]; return p ? `https://static.wikia.nocookie.net/buddyfight/images/${p.replace("@", "/revision/latest?cb=")}` : undefined; };
-export const cards: Card[] = [...(cardsJson as Card[]), ...starters.flatMap((s) => s.list)].map((c) => ({ ...c, img: img(c.name) }));
+// Card pictures on the Buddyfight Wiki, linked from its image server and never resized: each printing's own picture
+// (so reprints show their set's art), else the card page's main one; spImg is the same set's SP printing.
+const IMAGES = imagesJson as Record<"no" | "sp" | "name", Record<string, string>>;
+const url = (p?: string) => (p ? `https://static.wikia.nocookie.net/buddyfight/images/${p.replace("@", "/revision/latest?cb=")}` : undefined);
+export const cards: Card[] = [...(cardsJson as Card[]), ...starters.flatMap((s) => s.list)]
+  .map((c) => ({ ...c, img: url(IMAGES.no[c.number] ?? IMAGES.name[c.name]), spImg: url(IMAGES.sp[c.number]) }));
 // Booster sets plus the Trial Decks, for the card list's set filter.
 export const setOptions = [...sets, ...starters.map((s) => ({ id: s.id, code: s.id, name: `${s.name} (Trial Deck)` }))];
 export const setById = (id: string) => sets.find((s) => s.id === id);

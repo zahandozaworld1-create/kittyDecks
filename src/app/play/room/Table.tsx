@@ -10,6 +10,7 @@ import { useCollection } from "@/lib/collection";
 import { supabase } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
 import { CardText } from "@/components/CardText";
+import { withArt } from "@/lib/printings";
 import { LABEL, SLOTS, describe, draw, move, mulligan, newSide, publicSide, shuffleDeck, standAll, toggleRest, type Inst, type PublicSide, type Side, type Zone } from "@/lib/game";
 import { PHASES, actionsFor, canPlay, everyAction, fieldSize, responses, usedOf, type Action, type Info, type Phase, type Turn } from "@/lib/rules";
 import meta from "@/data/meta.json";
@@ -132,7 +133,8 @@ export function Table({ cards }: { cards: Card[] }) {
   const others = Object.values(tables).filter((t) => t.id !== me.id).sort((a, b) => a.id.localeCompare(b.id));
   const opp = side ? others[0] ?? null : null;
   const who = (id: string) => (id === me.id ? me.name : tables[id]?.name ?? "A player");
-  const cardOf = (c: Inst) => byNumber.get(c.no) ?? { set: "", number: c.no, name: c.no, type: "", world: "", rarity: "", wiki: "#" };
+  // A card as shown, with the art its owner chose for it in their deck.
+  const cardOf = (c: Inst, art = side?.art) => withArt(byNumber.get(c.no) ?? { set: "", number: c.no, name: c.no, type: "", world: "", rarity: "", wiki: "#" }, art);
   const link = typeof location === "undefined" ? "" : location.href;
 
   // Spectators see every player's table, read-only, with the log and chat.
@@ -331,7 +333,7 @@ export function Table({ cards }: { cards: Card[] }) {
 }
 
 function Board({ p, mine, cardOf, onCard, onZone, extra }: {
-  p: PublicSide; mine?: boolean; cardOf: (c: Inst) => Card; onCard?: (z: Zone, i: number) => void; onZone: (z: Zone) => void; extra?: React.ReactNode;
+  p: PublicSide; mine?: boolean; cardOf: (c: Inst, art?: Record<string, string>) => Card; onCard?: (z: Zone, i: number) => void; onZone: (z: Zone) => void; extra?: React.ReactNode;
 }) {
   const pile = (z: Zone) => {
     const list = p.zones[z] ?? [];
@@ -341,7 +343,7 @@ function Board({ p, mine, cardOf, onCard, onZone, extra }: {
         <div className="truncate text-[10px] uppercase text-zinc-500">{LABEL[z]}</div>
         {top ? (
           <div className={`transition ${top.rest ? "rotate-90 scale-75" : ""}`}>
-            <CardFrame card={cardOf(top)} noInfo onClick={onCard ? () => onCard(z, 0) : undefined} label={`${cardOf(top).name}${top.rest ? " (rested)" : ""}`} />
+            <CardFrame card={cardOf(top, p.art)} noInfo={!!onCard} onClick={onCard ? () => onCard(z, 0) : undefined} label={`${cardOf(top, p.art).name}${top.rest ? " (rested)" : ""}`} />
           </div>
         ) : <div className="aspect-[5/7] rounded-xl border border-dashed border-zinc-800" />}
         {list.length > 1 && <button className="text-[10px] text-amber-300 hover:underline" onClick={() => onZone(z)}>{z === "set" ? `${list.length} cards` : `+${list.length - 1} soul`}</button>}
@@ -386,7 +388,7 @@ function LogChat({ log, me, chat, setChat, say }: { log: string[]; me: string; c
 }
 
 function Viewer({ view, side, opp, cardOf, close, choose }: {
-  view: NonNullable<View>; side: Side | null; opp: PublicSide | null; cardOf: (c: Inst) => Card; close: () => void; choose: (z: Zone, i: number) => void;
+  view: NonNullable<View>; side: Side | null; opp: PublicSide | null; cardOf: (c: Inst, art?: Record<string, string>) => Card; close: () => void; choose: (z: Zone, i: number) => void;
 }) {
   const list = view.who === "me" ? side?.zones[view.zone] ?? [] : opp?.zones[view.zone] ?? [];
   return (
@@ -397,7 +399,7 @@ function Viewer({ view, side, opp, cardOf, close, choose }: {
       </div>
       {view.who === "me" && <p className="text-xs text-zinc-500">Pick a card to move it.{view.zone === "deck" ? " Top of the deck first." : ""}</p>}
       <div className="grid max-h-96 grid-cols-3 gap-1 overflow-y-auto">
-        {list.map((c, i) => <CardFrame key={c.id} card={cardOf(c)} noInfo onClick={view.who === "me" ? () => choose(view.zone, i) : undefined} />)}
+        {list.map((c, i) => <CardFrame key={c.id} card={cardOf(c, view.who === "me" ? side?.art : opp?.art)} noInfo onClick={view.who === "me" ? () => choose(view.zone, i) : undefined} />)}
       </div>
     </div>
   );

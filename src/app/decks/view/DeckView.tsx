@@ -8,6 +8,7 @@ import { fromRow, useDecks, type Row } from "@/lib/decks";
 import { useCollection } from "@/lib/collection";
 import { supabase } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
+import { withArt } from "@/lib/printings";
 
 const onHash = (l: () => void) => { addEventListener("hashchange", l); return () => removeEventListener("hashchange", l); };
 type Loaded = { id: string; deck?: Deck; author?: string | null; error?: string };
@@ -74,14 +75,14 @@ export function DeckView({ cards }: { cards: Card[] }) {
             <div key={g.t}>
               <h2 className="mb-1 text-sm font-semibold text-zinc-300">{g.t} ({g.list.reduce((a, e) => a + e.k, 0)})</h2>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                {g.list.map(({ c, k }) => <CardFrame key={c.number} card={c} count={k} />)}
+                {g.list.map(({ c, k }) => <CardFrame key={c.number} card={withArt(c, deck.art)} count={k} />)}
               </div>
             </div>
           ))}
         </section>
         <aside className="space-y-3">
-          <div><h2 className="mb-1 text-sm font-semibold text-zinc-300">Flag</h2>{flag ? <CardFrame card={flag} /> : <p className="text-sm text-zinc-500">None</p>}</div>
-          <div><h2 className="mb-1 text-sm font-semibold text-zinc-300">Buddy</h2>{buddy ? <CardFrame card={buddy} /> : <p className="text-sm text-zinc-500">None</p>}</div>
+          <div><h2 className="mb-1 text-sm font-semibold text-zinc-300">Flag</h2>{flag ? <CardFrame card={withArt(flag, deck.art)} /> : <p className="text-sm text-zinc-500">None</p>}</div>
+          <div><h2 className="mb-1 text-sm font-semibold text-zinc-300">Buddy</h2>{buddy ? <CardFrame card={withArt(buddy, deck.art)} /> : <p className="text-sm text-zinc-500">None</p>}</div>
           <div>
             <h2 className="mb-1 text-sm font-semibold text-zinc-300">Rule check</h2>
             <ul className="space-y-1 text-sm">

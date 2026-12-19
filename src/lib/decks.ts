@@ -6,9 +6,9 @@ import { supabase, currentUser } from "@/lib/supabase";
 const NONE: Deck[] = [];
 export const decksStore = localStore<Deck[]>("kittydecks.decks.v1", NONE);
 
-export type Row = { id: string; user_id: string; name: string; flag: string | null; buddy: string | null; cards: Record<string, number>; public: boolean; updated_at: string };
-const toRow = (d: Deck, user_id: string): Row => ({ id: d.id, user_id, name: d.name.trim() || "Untitled deck", flag: d.flag ?? null, buddy: d.buddy ?? null, cards: d.cards, public: !!d.public, updated_at: new Date(d.updated).toISOString() });
-export const fromRow = (r: Row): Deck => ({ id: r.id, name: r.name, flag: r.flag ?? undefined, buddy: r.buddy ?? undefined, cards: r.cards, public: r.public, updated: Date.parse(r.updated_at) });
+export type Row = { id: string; user_id: string; name: string; flag: string | null; buddy: string | null; cards: Record<string, number>; public: boolean; updated_at: string; art?: Record<string, string> };
+const toRow = (d: Deck, user_id: string): Row => ({ id: d.id, user_id, name: d.name.trim() || "Untitled deck", flag: d.flag ?? null, buddy: d.buddy ?? null, cards: d.cards, art: d.art ?? {}, public: !!d.public, updated_at: new Date(d.updated).toISOString() });
+export const fromRow = (r: Row): Deck => ({ id: r.id, name: r.name, flag: r.flag ?? undefined, buddy: r.buddy ?? undefined, cards: r.cards, art: r.art ?? {}, public: r.public, updated: Date.parse(r.updated_at) });
 
 async function upsert(ds: Deck[]) {
   const u = currentUser();

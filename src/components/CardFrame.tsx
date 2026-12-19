@@ -15,12 +15,13 @@ export function CardFrame({ card, count, onClick, label, noInfo }: { card: Pulle
   const color = worldColor(card.world);
   const [broken, setBroken] = useState(false);
   const shiny = card.foil || card.sp || RARE.has(card.rarity);
-  const cls = `relative flex aspect-[5/7] w-full flex-col overflow-hidden rounded-xl ${card.img && !broken ? "border" : "border-2"} bg-zinc-900 text-left shadow transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 ${shiny ? "kd-shiny" : ""}`;
-  const pic = card.img && !broken;
+  const src = card.sp && card.spImg ? card.spImg : card.img; // an SP pull shows its SP art
+  const cls = `relative flex aspect-[5/7] w-full flex-col overflow-hidden rounded-xl ${src && !broken ? "border" : "border-2"} bg-zinc-900 text-left shadow transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 ${shiny ? "kd-shiny" : ""}`;
+  const pic = src && !broken;
   const body = pic ? (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- the original file, unchanged: no Next image resizing */}
-      <img src={card.img} alt={card.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-full w-full object-contain" />
+      <img src={src} alt={card.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-full w-full object-contain" />
       {(card.sp || card.foil) && <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-bold text-amber-300">{card.sp ? "SP" : "Foil"}</span>}
       {count ? <span className="absolute right-1 top-1/2 rounded-full bg-black/70 px-1.5 text-[11px] font-bold text-white">×{count}</span> : null}
     </>
@@ -52,7 +53,7 @@ export function CardFrame({ card, count, onClick, label, noInfo }: { card: Pulle
           className="m-auto w-[min(44rem,94vw)] rounded-xl border border-zinc-700 bg-zinc-900 p-0 text-zinc-100 backdrop:bg-black/70" aria-label={card.name}>
           <div className="grid gap-3 p-4 sm:grid-cols-[14rem_1fr]">
             {/* eslint-disable-next-line @next/next/no-img-element -- the original file, unchanged */}
-            {card.img ? <img src={card.img} alt={card.name} referrerPolicy="no-referrer" className="w-full rounded-lg" /> : null}
+            {src ? <img src={src} alt={card.name} referrerPolicy="no-referrer" className="w-full rounded-lg" /> : null}
             <div className="space-y-2">
               <div className="flex items-start gap-2">
                 <h2 className="text-lg font-bold leading-tight">{card.name}</h2>

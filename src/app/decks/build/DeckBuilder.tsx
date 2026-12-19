@@ -8,6 +8,8 @@ import { useAccount } from "@/lib/supabase";
 import { useDecks } from "@/lib/decks";
 import { useCollection } from "@/lib/collection";
 import { CardFrame } from "@/components/CardFrame";
+import { ArtPicker } from "@/components/ArtPicker";
+import { withArt } from "@/lib/printings";
 
 const SHOW = 60;
 const onHash = (l: () => void) => { addEventListener("hashchange", l); return () => removeEventListener("hashchange", l); };
@@ -18,6 +20,7 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
   const { col } = useCollection();
   const { user, username } = useAccount();
   const [q, setQ] = useState("");
+  const [artFor, setArtFor] = useState<Card | null>(null);
   const [world, setWorld] = useState("");
   const [type, setType] = useState("");
   const [mine, setMine] = useState(true);
@@ -130,13 +133,14 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {g.list.map(({ c, k }) => (
                   <div key={c.number} className="space-y-1">
-                    <CardFrame card={c} count={k} />
+                    <CardFrame card={withArt(c, deck.art)} count={k} />
                     <div className="flex justify-between gap-1 text-xs">
                       <button className="rounded border border-zinc-700 px-2" aria-label={`Remove one ${c.name}`} onClick={() => removeCard(c.number)}>−</button>
                       {/Monster/.test(c.type) && (
                         <button className={`rounded border px-1 ${deck.buddy === c.number ? "border-amber-400 text-amber-300" : "border-zinc-700"}`}
                           onClick={() => update((d) => ({ ...d, buddy: c.number }))}>Buddy</button>
                       )}
+                      <button className="rounded border border-zinc-700 px-1" aria-label={`Choose art for ${c.name}`} onClick={() => setArtFor(c)}>Art</button>
                       <button className="rounded border border-zinc-700 px-2" aria-label={`Add one ${c.name}`} onClick={() => addCard(c)}>+</button>
                     </div>
                   </div>
@@ -149,11 +153,12 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
         <aside className="space-y-3">
           <div>
             <h2 className="mb-1 text-sm font-semibold text-zinc-300">Flag</h2>
-            {flag ? <CardFrame card={flag} /> : <p className="text-sm text-zinc-500">Add a flag from the search.</p>}
+            {flag ? <div className="space-y-1"><CardFrame card={withArt(flag, deck.art)} /><button className="rounded border border-zinc-700 px-2 text-xs" aria-label={`Choose art for ${flag.name}`} onClick={() => setArtFor(flag)}>Art</button></div>
+              : <p className="text-sm text-zinc-500">Add a flag from the search.</p>}
           </div>
           <div>
             <h2 className="mb-1 text-sm font-semibold text-zinc-300">Buddy</h2>
-            {buddy ? <CardFrame card={buddy} /> : <p className="text-sm text-zinc-500">Press Buddy under a monster in the deck.</p>}
+            {buddy ? <CardFrame card={withArt(buddy, deck.art)} /> : <p className="text-sm text-zinc-500">Press Buddy under a monster in the deck.</p>}
           </div>
           <div>
             <h2 className="mb-1 text-sm font-semibold text-zinc-300">Rule check</h2>
@@ -163,6 +168,8 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
           </div>
         </aside>
       </div>
+      {artFor && <ArtPicker card={artFor} chosen={deck.art?.[artFor.number]} onClose={() => setArtFor(null)}
+        onPick={(url) => update((d) => { const art = { ...d.art }; if (url) art[artFor.number] = url; else delete art[artFor.number]; return { ...d, art }; })} />}
     </div>
   );
 }
