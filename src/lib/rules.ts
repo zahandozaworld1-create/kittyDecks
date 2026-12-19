@@ -13,7 +13,9 @@ export type Info = {
 };
 // What this player has used up this turn (reset when the turn number changes).
 export type Used = { n: number; drew?: boolean; charged?: boolean; eqc?: boolean; attacks: number; restood: Record<number, number> };
-export type Action = { label: string; text: string; next: Side; why?: string; attack?: boolean };
+// counter: usable at counter timing, so it can answer the opponent; react: an answer to being attacked or destroyed, never a play of its own.
+type Flags = { attack?: boolean; counter?: boolean; react?: boolean };
+export type Action = Flags & { label: string; text: string; next: Side; why?: string };
 type Ctx = { side: Side; zone: Zone; i: number; info: (no: string) => Info; turn: Turn | null; me: string };
 
 const AREAS = ["left", "center", "right"] as const;
@@ -66,8 +68,8 @@ export function actionsFor({ side, zone, i, info, turn, me }: Ctx): Action[] {
   const main = mine && turn.phase === "main";
   const final = mine && turn.phase === "final";
   const out: Action[] = [];
-  const add = (label: string, text: string, next: Side | null, why?: string, attack?: boolean) =>
-    out.push({ label, text, next: next ?? side, why: next ? why : why ?? "Not enough gauge", attack });
+  const add = (label: string, text: string, next: Side | null, why?: string, f: Flags = {}) =>
+    out.push({ label, text, next: next ?? side, why: next ? why : why ?? "Not enough gauge", ...f });
 
   // Calls a monster from `zone` to each monster area, paying its call cost.
   const calls = (via = "") => {
@@ -88,15 +90,15 @@ export function actionsFor({ side, zone, i, info, turn, me }: Ctx): Action[] {
   const equip = (cost?: Cost, via = "") => {
     const paid = pay(side, cost);
     const old = side.zones.item[0];
-    add(`Equip${via}`, `equipped ${x.name}${via}${costText(cost) ? `, paying ${costText(cost)}` : ""}${old ? `; ${info(old.no).name} went to the drop` : ""}`, paid && place(paid, zone, i, "item", info));
+    add(`Equip${via}`, `equipped ${x.name}${via}${costText(cost) ? `, paying ${costText(cost)}` : ""}${old ? `; ${info(old.no).name} went to the drop` : ""}`, paid && place(paid, zone, i, "item", info), undefined, { counter: has(x, "Counter") });
     if (old && has(x, "Equipment Change") && !u.eqc && paid)
-      add("Equip (Equipment Change)", `equipped ${x.name} with Equipment Change; ${info(old.no).name} went back to the hand`, withUsed(place(paid, zone, i, "item", info, "hand"), n, { eqc: true }));
+      add("Equip (Equipment Change)", `equipped ${x.name} with Equipment Change; ${info(old.no).name} went back to the hand`, withUsed(place(paid, zone, i, "item", info, "hand"), n, { eqc: true }), undefined, { counter: has(x, "Counter") });
   };
   const cast = () => {
     const paid = pay(side, x.cast);
     const to: Zone = has(x, "Set") ? "set" : "drop";
     add(to === "set" ? "Cast and set" : "Cast", `cast ${x.name}${to === "set" ? " and set it" : ""}${costText(x.cast) ? `, paying ${costText(x.cast)}` : ""}`,
-      paid && move(paid, zone, i, to));
+      paid && move(paid, zone, i, to), undefined, { counter: has(x, "Counter") });
   };
 
   if (zone === "hand") {
@@ -133,15 +135,15 @@ export function actionsFor({ side, zone, i, info, turn, me }: Ctx): Action[] {
       const rested = { ...side, zones: { ...side.zones, [area]: side.zones[area].map((c, k) => (k ? c : { ...c, rest: true })) } };
       const stats = [x.power !== undefined && `${x.power} power`, x.critical !== undefined && `${x.critical} critical`].filter(Boolean).join(", ");
       add("Attack", `attacked with ${x.name}${stats ? ` (${stats})` : ""}${has(x, "Penetrate") ? " [Penetrate]" : ""}`,
-        withUsed(rested, n, { attacks: u.attacks + 1 }), why, true);
+        withUsed(rested, n, { attacks: u.attacks + 1 }), why, { attack: true });
     }
     if (mine && turn.phase === "attack" && card.rest && extra && (u.restood[card.id] ?? 0) < extra[1])
       add(`Stand (${extra[0]})`, `stood ${x.name} with ${extra[0]}`, withUsed({ ...side, zones: { ...side.zones, [area]: side.zones[area].map((c, k) => (k ? c : { ...c, rest: false })) } }, n,
         { restood: { ...u.restood, [card.id]: (u.restood[card.id] ?? 0) + 1 } }));
     if (has(x, "Move") && !items && turn.phase === "attack" && turn.atk === 0)
-      for (const a of AREAS) if (a !== area && !side.zones[a].length) add(`Move to ${LANE[a]}`, `moved ${x.name} to ${LANE[a]} [Move]`, moveArea(side, area, a));
+      for (const a of AREAS) if (a !== area && !side.zones[a].length) add(`Move to ${LANE[a]}`, `moved ${x.name} to ${LANE[a]} [Move]`, moveArea(side, area, a), undefined, { counter: true });
     if (has(x, "Counterattack") && !mine && turn.phase === "attack")
-      add("Counterattack", `used Counterattack: ${x.name} destroys the monster that attacked it`, side);
+      add("Counterattack", `used Counterattack: ${x.name} destroys the monster that attacked it`, side, undefined, { react: true });
     if (main && !items) for (const k of ["Transform", "Ride"]) if (has(x, k)) {
       const t = clearArea(side, "item", info);
       const [, ...soulCards] = t.zones[area];
@@ -149,17 +151,29 @@ export function actionsFor({ side, zone, i, info, turn, me }: Ctx): Action[] {
         { ...t, zones: { ...t.zones, item: [{ ...card, rest: false }], [area]: [], drop: [...soulCards, ...t.zones.drop] } });
     }
     if (has(x, "Soulguard") && soul > 0)
-      add("Soulguard", `used Soulguard: ${x.name} stays, 1 soul went to the drop`, move(side, area, soul, "drop"));
-    add(items ? "Destroyed / to drop" : "Destroyed → drop", `${x.name} went to the drop${x.lifelink ? ` [Lifelink ${x.lifelink}]` : ""}`, clearArea(side, area, info));
+      add("Soulguard", `used Soulguard: ${x.name} stays, 1 soul went to the drop`, move(side, area, soul, "drop"), undefined, { react: true });
+    add(items ? "Destroyed / to drop" : "Destroyed → drop", `${x.name} went to the drop${x.lifelink ? ` [Lifelink ${x.lifelink}]` : ""}`, clearArea(side, area, info), undefined, { react: true });
   }
 
   // A card in a soul (index 1+ of a field area).
   if ((SLOTS as readonly string[]).includes(zone) && i > 0 && has(x, "Purge")) {
     const host = info(side.zones[zone][0].no);
     if (x.attrs?.includes("Weaponry") && host.attrs?.includes("Mobile Aerial Team"))
-      add("Purge → gauge", `purged ${x.name} from the soul of ${host.name} into the gauge`, move(side, zone, i, "gauge"));
+      add("Purge → gauge", `purged ${x.name} from the soul of ${host.name} into the gauge`, move(side, zone, i, "gauge"), undefined, { counter: true });
   }
-  if (zone === "set") add("Destroyed → drop", `${x.name} left the set zone`, move(side, "set", i, "drop"));
+  if (zone === "set") add("Destroyed → drop", `${x.name} left the set zone`, move(side, "set", i, "drop"), undefined, { react: true });
   if (zone === "drop" && has(x, "Ambush") && main && x.type === "Monster") calls(" (Ambush)");
   return out;
 }
+
+export type Found = Action & { zone: Zone; i: number };
+// Every action the player could take right now, across all their cards.
+export function everyAction(side: Side, turn: Turn | null, me: string, info: Ctx["info"]): Found[] {
+  const zones: Zone[] = ["hand", ...SLOTS, "set", "drop"];
+  return zones.flatMap((zone) => side.zones[zone].flatMap((_, i) => actionsFor({ side, zone, i, info, turn, me }).map((a) => ({ ...a, zone, i }))));
+}
+// Something the turn player can still do on their own, so their phase should not move on by itself.
+export const canPlay = (all: Action[]) => all.some((a) => !a.why && !a.react);
+// Answers to what the opponent just did. Being attacked also opens the react abilities (Counterattack, Soulguard).
+export const responses = (all: Found[], attacked: boolean) =>
+  all.filter((a) => !a.why && (a.counter || (attacked && a.react && !a.label.startsWith("Destroyed"))));

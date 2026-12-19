@@ -13,6 +13,7 @@ const INFO: Record<string, Info> = {
   I: { name: "Sword", type: "Item", power: 3000, critical: 2 },
   IC: { name: "New sword", type: "Item", k: ["Equipment Change"] },
   IM: { name: "Impact monster", type: "Impact Monster", size: 3 },
+  x: { name: "Filler", type: "Spell" },
 };
 const info = (no: string) => INFO[no];
 let id = 0;
@@ -84,4 +85,15 @@ test("Move only at the start of an attack phase; Soulguard needs soul; Lifelink 
 
 test("nothing is allowed before the first turn is rolled", () => {
   assert.deepEqual(labels(side({ hand: ["M2"], gauge: ["x"] }), "hand", 0, null), []);
+});
+
+test("responses: Counter cards answer anything; Soulguard and Counterattack only answer an attack", async () => {
+  const { everyAction, responses, canPlay } = await import("../src/lib/rules.ts");
+  const s = side({ hand: ["SC", "S"], left: ["M1", "x"] });
+  const opp = turn("main", "opp");
+  assert.deepEqual(responses(everyAction(s, opp, "me", info), false).map((a) => a.label), ["Cast"]);
+  assert.deepEqual(responses(everyAction(s, opp, "me", info), true).map((a) => a.label).sort(), ["Cast", "Soulguard"]);
+  assert.equal(responses(everyAction(side({ hand: ["S"] }), opp, "me", info), true).length, 0);
+  assert.equal(canPlay(everyAction(side({ left: ["M1"] }), turn("main"), "me", info)), false, "only Destroyed is left");
+  assert.equal(canPlay(everyAction(side({ left: ["M1"] }), turn("attack"), "me", info)), true, "it can attack");
 });

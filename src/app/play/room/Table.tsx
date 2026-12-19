@@ -10,7 +10,7 @@ import { useCollection } from "@/lib/collection";
 import { supabase } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
 import { LABEL, SLOTS, describe, draw, move, mulligan, newSide, publicSide, shuffleDeck, standAll, toggleRest, type Inst, type PublicSide, type Side, type Zone } from "@/lib/game";
-import { PHASES, actionsFor, fieldSize, usedOf, type Info, type Phase, type Turn } from "@/lib/rules";
+import { PHASES, actionsFor, canPlay, everyAction, fieldSize, responses, usedOf, type Action, type Info, type Phase, type Turn } from "@/lib/rules";
 import meta from "@/data/meta.json";
 import { useMe } from "../me";
 
@@ -26,10 +26,13 @@ const asTurn = (t: Partial<Turn> & { id: string }): Turn => ({ phase: "start", n
 const btn = "rounded-md border border-zinc-700 px-2 py-1 text-xs hover:border-zinc-400 disabled:opacity-40";
 
 type Pick = { zone: Zone; i: number };
+// Something the opponent just did that this player may answer.
+type Chain = { by: string; text: string; attack: boolean };
 type View = { who: "me" | "opp"; zone: Zone; id?: string } | null;
 
 export function Table({ cards }: { cards: Card[] }) {
   const byNumber = useMemo(() => new Map(cards.map((c) => [c.number, c])), [cards]);
+  const infoOf = useMemo(() => (no: string): Info => { const c = byNumber.get(no); return { name: c?.name ?? no, type: c?.type ?? "", ...META[c?.name ?? ""] }; }, [byNumber]);
   const code = useSyncExternalStore(onHash, () => location.hash.slice(1), () => "");
   const me = useMe();
   const router = useRouter();
@@ -46,6 +49,9 @@ export function Table({ cards }: { cards: Card[] }) {
   const [log, setLog] = useState<string[]>([]);
   const [pick, setPick] = useState<Pick | null>(null);
   const [freeMove, setFreeMove] = useState(false);
+  const [waiting, setWaiting] = useState(false); // this player acted and the opponent may still answer
+  const [prompt, setPrompt] = useState<Chain | null>(null); // the opponent acted and this player can answer
+  const [auto, setAuto] = useState(true);
   const [view, setView] = useState<View>(null);
   const [chat, setChat] = useState("");
   const [copied, setCopied] = useState(false);
@@ -70,6 +76,15 @@ export function Table({ cards }: { cards: Card[] }) {
       .on("presence", { event: "sync" }, () => setOppHere(Object.keys(c.presenceState()).some((k) => k !== me.id)))
       // Someone (re)joined and said hello: send them this player's table and the turn without waiting for the next move.
       .on("broadcast", { event: "hello" }, sendMine)
+      // The opponent acted: offer the answers this player has, or pass at once when there are none.
+      .on("broadcast", { event: "chain" }, ({ payload }) => {
+        setWaiting(false);
+        const s = mine.current.side, t = mine.current.turn, p = payload as Chain;
+        if (!s || !t) return;
+        if (responses(everyAction(s, t, me.id, infoOf), p.attack).length) setPrompt(p);
+        else void c.send({ type: "broadcast", event: "pass", payload: {} });
+      })
+      .on("broadcast", { event: "pass" }, () => setWaiting(false))
       .subscribe((status) => { if (status === "SUBSCRIBED") { void c.track({ name: me.name }); void c.send({ type: "broadcast", event: "hello", payload: {} }); sendMine(); } });
     ch.current = c;
     return () => { ch.current = null; void supabase!.removeChannel(c); };
@@ -87,6 +102,26 @@ export function Table({ cards }: { cards: Card[] }) {
     mine.current.turn = t; setTurn(t); send("turn", t);
     if (text) { const line = `${me!.name} ${text}`; addLog(line); send("log", { text: line }); }
   };
+  // Tells the opponent what happened so they get a chance to answer; play waits until they answer or pass.
+  const offer = (text: string, attack = false) => { if (!oppHere) return; send("chain", { by: me!.name, text, attack }); setWaiting(true); };
+  const goPhase = (t: Turn, phase: Phase) => { setTurnTo({ ...t, phase, atk: 0 }, `moved to the ${PHASE[phase]}`); if (phase === "attack") offer(`moved to the ${PHASE[phase]}`); };
+  const endTurn = (t: Turn, oppId: string) => setTurnTo({ id: oppId, phase: "start", n: t.n + 1, atk: 0 }, "ended their turn");
+  const standDraw = (s: Side, t: Turn) => { const st = standAll(s); apply({ ...(st.zones.deck.length ? draw(st) : st), used: { ...usedOf(st, t.n), drew: true } }, "stood their cards and drew"); };
+
+  // An answer the opponent never gives (closed tab, old page) must not freeze the game.
+  useEffect(() => { if (!waiting) return; const t = setTimeout(() => setWaiting(false), 20000); return () => clearTimeout(t); }, [waiting]);
+  // Auto phases: stand & draw at the start, and move on once the turn player has nothing left to play in this phase.
+  const oppId = Object.keys(tables).find((id) => id !== me?.id);
+  useEffect(() => {
+    if (!auto || !side || !turn || !me || turn.id !== me.id || waiting || prompt || !oppId) return;
+    const all = everyAction(side, turn, me.id, infoOf);
+    const next = PHASES[PHASES.indexOf(turn.phase) + 1];
+    const go = turn.phase === "start" && !usedOf(side, turn.n).drew ? () => standDraw(side, turn)
+      : canPlay(all) ? null : next ? () => goPhase(turn, next) : () => endTurn(turn, oppId);
+    if (!go) return;
+    const t = setTimeout(go, 1200);
+    return () => clearTimeout(t);
+  }, [auto, side, turn, waiting, prompt, oppId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!supabase) return <p className="text-zinc-400">Online play isn&apos;t set up on this copy of the site.</p>;
   if (!code) return <p className="text-zinc-400">No room chosen. <Link href="/play" className="text-amber-300 hover:underline">Back to Play</Link>.</p>;
@@ -163,13 +198,22 @@ export function Table({ cards }: { cards: Card[] }) {
     apply(move(side, p.zone, p.i, to, where), describe(nameOf(c.no), p.zone, to) + (where === "bottom" && SLOTS.includes(to as never) ? " (soul)" : "") + " (card effect)");
     setPick(null);
   };
-  const infoOf = (no: string): Info => { const c = byNumber.get(no); return { name: c?.name ?? no, type: c?.type ?? "", ...META[c?.name ?? ""] }; };
   const choose = (p: Pick) => { setPick(p); setFreeMove(false); };
   const picked = pick && side.zones[pick.zone][pick.i];
   const mePub = publicSide(side, me.id, me.name);
   const myTurn = turn?.id === me.id;
   const used = turn && usedOf(side, turn.n);
-  const rules = pick && turn ? actionsFor({ side, zone: pick.zone, i: pick.i, info: infoOf, turn, me: me.id }) : [];
+  const all = pick && turn ? actionsFor({ side, zone: pick.zone, i: pick.i, info: infoOf, turn, me: me.id }).map((a) => ({ ...a, ...pick })) : [];
+  // While answering the opponent, only counter-timing actions count.
+  const rules = prompt ? responses(all, prompt.attack) : all;
+  const answers = prompt && turn ? responses(everyAction(side, turn, me.id, infoOf), prompt.attack) : [];
+  const act = (a: Action) => {
+    apply(a.next, a.text);
+    if (a.attack && turn) setTurnTo({ ...turn, atk: turn.atk + 1 });
+    setPick(null);
+    if (prompt || !a.react) offer(a.text, !!a.attack);
+    setPrompt(null);
+  };
   const nextPhase = turn && PHASES[PHASES.indexOf(turn.phase) + 1];
   const z = side.zones;
   // Mulligan is allowed once, before the player has done anything with their opening cards.
@@ -201,12 +245,27 @@ export function Table({ cards }: { cards: Card[] }) {
           {turn && myTurn && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-700/60 p-2 text-sm">
               <span className="font-semibold text-emerald-300">{PHASE[turn.phase]}</span>
-              {turn.phase === "start" && !used?.drew && <button className={`${btn} border-emerald-600 text-emerald-300`}
-                onClick={() => { const t = standAll(side); apply({ ...(t.zones.deck.length ? draw(t) : t), used: { ...usedOf(t, turn.n), drew: true } }, "stood their cards and drew"); }}>Stand &amp; draw</button>}
+              {turn.phase === "start" && !used?.drew && <button className={`${btn} border-emerald-600 text-emerald-300`} disabled={waiting} onClick={() => standDraw(side, turn)}>Stand &amp; draw</button>}
               {turn.phase === "start" && <span className="text-xs text-zinc-500">Charge &amp; draw: pick a card in your hand.</span>}
-              {nextPhase && <button className={btn} disabled={turn.phase === "start" && !used?.drew} onClick={() => setTurnTo({ ...turn, phase: nextPhase, atk: 0 }, `moved to the ${PHASE[nextPhase]}`)}>Go to {PHASE[nextPhase]}</button>}
-              {turn.phase === "final" && opp && <button className={btn} onClick={() => setTurnTo({ id: opp.id, phase: "start", n: turn.n + 1, atk: 0 }, "ended their turn")}>End turn</button>}
+              {nextPhase && <button className={btn} disabled={waiting || (turn.phase === "start" && !used?.drew)} onClick={() => goPhase(turn, nextPhase)}>Go to {PHASE[nextPhase]}</button>}
+              {turn.phase === "final" && opp && <button className={btn} disabled={waiting} onClick={() => endTurn(turn, opp.id)}>End turn</button>}
+              <label className="ml-auto flex items-center gap-1 text-xs text-zinc-400"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto phases</label>
               {turn.n === 1 && turn.phase === "attack" && <span className="text-xs text-zinc-500">First turn: one attack only.</span>}
+            </div>
+          )}
+          {waiting && (
+            <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-sky-700/60 p-2 text-sm text-sky-300">
+              Waiting for {opp?.name ?? "your opponent"} to respond…
+              <button className={btn} onClick={() => setWaiting(false)}>Don&apos;t wait</button>
+            </div>
+          )}
+          {prompt && (
+            <div role="alertdialog" aria-label="Respond" className="space-y-2 rounded-lg border-2 border-sky-400 bg-sky-950/40 p-2 text-sm">
+              <div><span className="font-semibold">{prompt.by}</span> {prompt.text}. <span className="text-sky-300">You can respond:</span></div>
+              <div className="flex flex-wrap gap-1">
+                {answers.map((a) => <button key={`${a.zone}-${a.i}-${a.label}`} className={`${btn} border-sky-500`} onClick={() => act(a)}>{nameOf(side.zones[a.zone][a.i].no)}: {a.label}</button>)}
+                <button className={`${btn} border-zinc-500`} onClick={() => { send("pass", {}); setPrompt(null); }}>Pass</button>
+              </div>
             </div>
           )}
           {fieldSize(side, infoOf) > 3 && <p role="alert" className="rounded border border-amber-500/60 p-2 text-sm text-amber-300">Your monsters add up to more than size 3: put monsters into the drop until they fit (pick one, then Destroyed → drop).</p>}
@@ -237,8 +296,8 @@ export function Table({ cards }: { cards: Card[] }) {
               <div className="text-sm font-semibold">{nameOf(picked.no)} <span className="font-normal text-zinc-400">in {LABEL[pick.zone]}</span></div>
               <div className="flex flex-wrap gap-1">
                 {rules.map((a) => (
-                  <button key={a.label} className={`${btn} border-amber-500/70`} disabled={!!a.why} title={a.why}
-                    onClick={() => { apply(a.next, a.text); if (a.attack && turn) setTurnTo({ ...turn, atk: turn.atk + 1 }); setPick(null); }}>{a.label}</button>
+                  <button key={a.label} className={`${btn} border-amber-500/70`} disabled={!!a.why || waiting} title={a.why ?? (waiting ? "Waiting for your opponent to respond" : undefined)}
+                    onClick={() => act(a)}>{a.label}</button>
                 ))}
                 <a className={btn} href={cardOf(picked).wiki} target="_blank" rel="noreferrer">Card info</a>
                 <button className={btn} onClick={() => setPick(null)}>Cancel</button>
