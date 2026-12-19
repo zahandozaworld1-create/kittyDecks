@@ -10,6 +10,8 @@ import { useCollection } from "@/lib/collection";
 import { supabase } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
 import { LABEL, SLOTS, describe, draw, move, mulligan, newSide, publicSide, shuffleDeck, standAll, toggleRest, type Inst, type PublicSide, type Side, type Zone } from "@/lib/game";
+import { PHASES, actionsFor, fieldSize, usedOf, type Info, type Phase, type Turn } from "@/lib/rules";
+import meta from "@/data/meta.json";
 import { useMe } from "../me";
 
 const onHash = (l: () => void) => { addEventListener("hashchange", l); return () => removeEventListener("hashchange", l); };
@@ -17,6 +19,10 @@ const never = () => () => {};
 const coin = () => Math.random() < 0.5;
 const FIELD: Zone[] = [...SLOTS, "set"];
 const DESTS: Zone[] = ["hand", ...SLOTS, "set", "gauge", "drop", "buddy"];
+const META = meta as Record<string, Omit<Info, "name" | "type">>;
+const PHASE: Record<Phase, string> = { start: "Start phase", main: "Main phase", attack: "Attack phase", final: "Final phase" };
+// Older clients sent only { id }.
+const asTurn = (t: Partial<Turn> & { id: string }): Turn => ({ phase: "start", n: 1, atk: 0, ...t });
 const btn = "rounded-md border border-zinc-700 px-2 py-1 text-xs hover:border-zinc-400 disabled:opacity-40";
 
 type Pick = { zone: Zone; i: number };
@@ -36,14 +42,15 @@ export function Table({ cards }: { cards: Card[] }) {
   const [tables, setTables] = useState<Record<string, PublicSide>>({}); // everyone else's table, by player id
   const [watching, setWatching] = useState(false);
   const [oppHere, setOppHere] = useState(false);
-  const [turn, setTurn] = useState("");
+  const [turn, setTurn] = useState<Turn | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [pick, setPick] = useState<Pick | null>(null);
+  const [freeMove, setFreeMove] = useState(false);
   const [view, setView] = useState<View>(null);
   const [chat, setChat] = useState("");
   const [copied, setCopied] = useState(false);
   const ch = useRef<RealtimeChannel | null>(null);
-  const mine = useRef<{ side: Side | null; turn: string }>({ side: null, turn: "" });
+  const mine = useRef<{ side: Side | null; turn: Turn | null }>({ side: null, turn: null });
 
   const addLog = (t: string) => setLog((l) => [...l.slice(-199), t]);
   const send = (event: string, payload: object) => void ch.current?.send({ type: "broadcast", event, payload });
@@ -54,12 +61,12 @@ export function Table({ cards }: { cards: Card[] }) {
     const sendMine = () => {
       const s = mine.current.side;
       if (s) void c.send({ type: "broadcast", event: "state", payload: publicSide(s, me.id, me.name) });
-      if (mine.current.turn) void c.send({ type: "broadcast", event: "turn", payload: { id: mine.current.turn } });
+      if (mine.current.turn) void c.send({ type: "broadcast", event: "turn", payload: mine.current.turn });
     };
     c.on("broadcast", { event: "state" }, ({ payload }) => { const t = payload as PublicSide; setTables((all) => ({ ...all, [t.id]: t })); })
       .on("broadcast", { event: "leave" }, ({ payload }) => setTables((all) => { const rest = { ...all }; delete rest[(payload as { id: string }).id]; return rest; }))
       .on("broadcast", { event: "log" }, ({ payload }) => addLog((payload as { text: string }).text))
-      .on("broadcast", { event: "turn" }, ({ payload }) => { mine.current.turn = (payload as { id: string }).id; setTurn(mine.current.turn); })
+      .on("broadcast", { event: "turn" }, ({ payload }) => { mine.current.turn = asTurn(payload as Turn); setTurn(mine.current.turn); })
       .on("presence", { event: "sync" }, () => setOppHere(Object.keys(c.presenceState()).some((k) => k !== me.id)))
       // Someone (re)joined and said hello: send them this player's table and the turn without waiting for the next move.
       .on("broadcast", { event: "hello" }, sendMine)
@@ -76,9 +83,9 @@ export function Table({ cards }: { cards: Card[] }) {
     send("state", publicSide(next, me!.id, me!.name));
     if (text) { const t = `${me!.name} ${text}`; addLog(t); send("log", { text: t }); }
   };
-  const setTurnTo = (id: string, text: string) => {
-    mine.current.turn = id; setTurn(id); send("turn", { id });
-    const t = `${me!.name} ${text}`; addLog(t); send("log", { text: t });
+  const setTurnTo = (t: Turn, text?: string) => {
+    mine.current.turn = t; setTurn(t); send("turn", t);
+    if (text) { const line = `${me!.name} ${text}`; addLog(line); send("log", { text: line }); }
   };
 
   if (!supabase) return <p className="text-zinc-400">Online play isn&apos;t set up on this copy of the site.</p>;
@@ -98,7 +105,7 @@ export function Table({ cards }: { cards: Card[] }) {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">Watching room {code}</span>
-          <span className="font-semibold text-amber-300">{turn ? `${who(turn)}'s turn` : "Not started yet"}</span>
+          <span className="font-semibold text-amber-300">{turn ? `${who(turn.id)}'s turn · ${PHASE[turn.phase]}` : "Not started yet"}</span>
           <button className={`${btn} ml-auto`} onClick={() => setWatching(false)}>Stop watching</button>
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -153,12 +160,17 @@ export function Table({ cards }: { cards: Card[] }) {
 
   const doMove = (p: Pick, to: Zone, where: "top" | "bottom" = "top") => {
     const c = side.zones[p.zone][p.i];
-    apply(move(side, p.zone, p.i, to, where), describe(nameOf(c.no), p.zone, to) + (where === "bottom" && SLOTS.includes(to as never) ? " (soul)" : ""));
+    apply(move(side, p.zone, p.i, to, where), describe(nameOf(c.no), p.zone, to) + (where === "bottom" && SLOTS.includes(to as never) ? " (soul)" : "") + " (card effect)");
     setPick(null);
   };
+  const infoOf = (no: string): Info => { const c = byNumber.get(no); return { name: c?.name ?? no, type: c?.type ?? "", ...META[c?.name ?? ""] }; };
+  const choose = (p: Pick) => { setPick(p); setFreeMove(false); };
   const picked = pick && side.zones[pick.zone][pick.i];
   const mePub = publicSide(side, me.id, me.name);
-  const myTurn = turn === me.id;
+  const myTurn = turn?.id === me.id;
+  const used = turn && usedOf(side, turn.n);
+  const rules = pick && turn ? actionsFor({ side, zone: pick.zone, i: pick.i, info: infoOf, turn, me: me.id }) : [];
+  const nextPhase = turn && PHASES[PHASES.indexOf(turn.phase) + 1];
   const z = side.zones;
   // Mulligan is allowed once, before the player has done anything with their opening cards.
   const fresh = !side.mulled && z.hand.length === 6 && z.gauge.length === 2 && !z.drop.length && FIELD.every((f) => !z[f].length);
@@ -168,10 +180,9 @@ export function Table({ cards }: { cards: Card[] }) {
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-semibold">Room {code}</span>
         <span className={oppHere ? "text-emerald-300" : "text-zinc-500"}>{oppHere ? `${opp?.name ?? others[0]?.name ?? "Opponent"} connected` : "Opponent not connected"}</span>
-        <span className="font-semibold text-amber-300">{turn ? (myTurn ? "Your turn" : `${who(turn)}'s turn`) : "No one has started"}</span>
+        <span className="font-semibold text-amber-300">{turn ? `${myTurn ? "Your turn" : `${who(turn.id)}'s turn`} · ${PHASE[turn.phase]}` : "No one has started"}</span>
         <div className="ml-auto flex flex-wrap gap-2">
-          {!turn && opp && <button className={btn} onClick={() => { const first = coin() ? me.id : opp.id; setTurnTo(first, `rolled: ${first === me.id ? me.name : opp.name} goes first`); }}>Roll for first turn</button>}
-          {myTurn && opp && <button className={btn} onClick={() => setTurnTo(opp.id, "ended their turn")}>End turn</button>}
+          {!turn && opp && <button className={btn} onClick={() => { const first = coin() ? me.id : opp.id; setTurnTo({ id: first, phase: "start", n: 1, atk: 0 }, `rolled: ${first === me.id ? me.name : opp.name} goes first`); }}>Roll for first turn</button>}
           <button className={btn} onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy room link</button>
           <button className={btn} onClick={() => { if (confirm("Leave this game? Your table here is cleared.")) { sessionStorage.removeItem(key); send("log", { text: `${me.name} left the table` }); send("leave", { id: me.id }); router.push("/play"); } }}>Leave</button>
         </div>
@@ -181,16 +192,28 @@ export function Table({ cards }: { cards: Card[] }) {
         <div className="space-y-3">
           {opp ? <Board p={opp} cardOf={cardOf} onZone={(z) => setView({ who: "opp", zone: z })} />
             : <p className="rounded-lg border border-dashed border-zinc-800 p-6 text-center text-sm text-zinc-500">The opponent&apos;s table shows here once they pick a deck.</p>}
-          <Board p={mePub} mine cardOf={cardOf} onCard={(zone, i) => setPick({ zone, i })} onZone={(z) => setView({ who: "me", zone: z })}
+          <Board p={mePub} mine cardOf={cardOf} onCard={(zone, i) => choose({ zone, i })} onZone={(z) => setView({ who: "me", zone: z })}
             extra={<>
               <button className={btn} onClick={() => apply({ ...side, life: side.life - 1 }, `life → ${side.life - 1}`)} aria-label="Lose 1 life">−</button>
               <button className={btn} onClick={() => apply({ ...side, life: side.life + 1 }, `life → ${side.life + 1}`)} aria-label="Gain 1 life">+</button>
             </>} />
 
-          <div className="flex flex-wrap gap-2">
+          {turn && myTurn && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-700/60 p-2 text-sm">
+              <span className="font-semibold text-emerald-300">{PHASE[turn.phase]}</span>
+              {turn.phase === "start" && !used?.drew && <button className={`${btn} border-emerald-600 text-emerald-300`}
+                onClick={() => { const t = standAll(side); apply({ ...(t.zones.deck.length ? draw(t) : t), used: { ...usedOf(t, turn.n), drew: true } }, "stood their cards and drew"); }}>Stand &amp; draw</button>}
+              {turn.phase === "start" && <span className="text-xs text-zinc-500">Charge &amp; draw: pick a card in your hand.</span>}
+              {nextPhase && <button className={btn} disabled={turn.phase === "start" && !used?.drew} onClick={() => setTurnTo({ ...turn, phase: nextPhase, atk: 0 }, `moved to the ${PHASE[nextPhase]}`)}>Go to {PHASE[nextPhase]}</button>}
+              {turn.phase === "final" && opp && <button className={btn} onClick={() => setTurnTo({ id: opp.id, phase: "start", n: turn.n + 1, atk: 0 }, "ended their turn")}>End turn</button>}
+              {turn.n === 1 && turn.phase === "attack" && <span className="text-xs text-zinc-500">First turn: one attack only.</span>}
+            </div>
+          )}
+          {fieldSize(side, infoOf) > 3 && <p role="alert" className="rounded border border-amber-500/60 p-2 text-sm text-amber-300">Your monsters add up to more than size 3: put monsters into the drop until they fit (pick one, then Destroyed → drop).</p>}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-zinc-500">For card effects:</span>
             {fresh && <button className={`${btn} border-amber-400 text-amber-300`} onClick={() => { if (confirm("Mulligan? Your hand and gauge go back, the deck is shuffled, and you get a new 6 cards and 2 gauge. Once per game.")) apply(mulligan(side, Math.random), "took a mulligan"); }}>Mulligan</button>}
-            {myTurn && <button className={`${btn} border-emerald-600 text-emerald-300`} disabled={!z.deck.length} onClick={() => apply(draw(standAll(side)), "started their turn: stood their cards and drew")}>Start phase</button>}
-            <button className={btn} onClick={() => apply(standAll(side), "stood their cards")}>Stand all</button>
             <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(draw(side), "drew a card")}>Draw</button>
             <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(move(side, "deck", 0, "gauge"), "put the top card of their deck into the gauge")}>Deck top → gauge</button>
             <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(move(side, "deck", 0, "drop"), describe(nameOf(side.zones.deck[0].no), "deck", "drop"))}>Deck top → drop</button>
@@ -203,7 +226,7 @@ export function Table({ cards }: { cards: Card[] }) {
           <section aria-label="Your hand">
             <h2 className="mb-1 text-sm font-semibold text-zinc-300">Your hand ({side.zones.hand.length})</h2>
             <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-              {side.zones.hand.map((c, i) => <CardFrame key={c.id} card={cardOf(c)} onClick={() => setPick({ zone: "hand", i })} label={`${cardOf(c).name}: choose where to move it`} />)}
+              {side.zones.hand.map((c, i) => <CardFrame key={c.id} card={cardOf(c)} onClick={() => choose({ zone: "hand", i })} label={`${cardOf(c).name}: choose what to do`} />)}
             </div>
           </section>
         </div>
@@ -213,18 +236,31 @@ export function Table({ cards }: { cards: Card[] }) {
             <div className="fixed inset-x-2 bottom-2 z-20 space-y-2 rounded-lg border border-amber-400/60 bg-zinc-900 p-3 shadow-2xl lg:static lg:shadow-none" role="dialog" aria-label={`Move ${nameOf(picked.no)}`}>
               <div className="text-sm font-semibold">{nameOf(picked.no)} <span className="font-normal text-zinc-400">in {LABEL[pick.zone]}</span></div>
               <div className="flex flex-wrap gap-1">
+                {rules.map((a) => (
+                  <button key={a.label} className={`${btn} border-amber-500/70`} disabled={!!a.why} title={a.why}
+                    onClick={() => { apply(a.next, a.text); if (a.attack && turn) setTurnTo({ ...turn, atk: turn.atk + 1 }); setPick(null); }}>{a.label}</button>
+                ))}
+                <a className={btn} href={cardOf(picked).wiki} target="_blank" rel="noreferrer">Card info</a>
+                <button className={btn} onClick={() => setPick(null)}>Cancel</button>
+              </div>
+              {rules.filter((a) => a.why).map((a) => <p key={a.label} className="text-xs text-zinc-500">{a.label}: {a.why}</p>)}
+              {!turn && <p className="text-xs text-zinc-400">Roll for first turn to start: the rules decide what each card can do by phase.</p>}
+              {turn && !rules.length && <p className="text-xs text-zinc-400">Nothing in the rulebook lets this card act right now{myTurn ? ` in your ${PHASE[turn.phase]}` : " on your opponent's turn"}.</p>}
+              <button className="text-xs text-zinc-400 underline" onClick={() => setFreeMove((f) => !f)} aria-expanded={freeMove}>
+                {freeMove ? "Hide card-effect moves" : "A card's text lets it do something else…"}
+              </button>
+              {freeMove && <div className="flex flex-wrap gap-1 border-t border-zinc-800 pt-2">
+                <p className="w-full text-xs text-zinc-500">Only for what a card&apos;s own text allows. These moves are marked &quot;card effect&quot; in the log.</p>
                 {DESTS.filter((z) => z !== pick.zone).map((z) => <button key={z} className={btn} onClick={() => doMove(pick, z)}>{LABEL[z]}</button>)}
                 {SLOTS.filter((z) => z !== pick.zone && side.zones[z].length).map((z) => <button key={`s-${z}`} className={btn} onClick={() => doMove(pick, z, "bottom")}>Soul of {LABEL[z]}</button>)}
                 <button className={btn} onClick={() => doMove(pick, "deck")}>Deck top</button>
                 <button className={btn} onClick={() => doMove(pick, "deck", "bottom")}>Deck bottom</button>
-                {FIELD.includes(pick.zone) && <button className={btn} onClick={() => { apply(toggleRest(side, pick.zone, pick.i), `${picked.rest ? "stood" : "rested"} ${nameOf(picked.no)}`); setPick(null); }}>{picked.rest ? "Stand" : "Rest"}</button>}
-                <a className={btn} href={cardOf(picked).wiki} target="_blank" rel="noreferrer">Card info</a>
-                <button className={btn} onClick={() => setPick(null)}>Cancel</button>
-              </div>
+                {FIELD.includes(pick.zone) && <button className={btn} onClick={() => { apply(toggleRest(side, pick.zone, pick.i), `${picked.rest ? "stood" : "rested"} ${nameOf(picked.no)} (card effect)`); setPick(null); }}>{picked.rest ? "Stand" : "Rest"}</button>}
+              </div>}
             </div>
           )}
 
-          {view && <Viewer view={view} side={side} opp={opp} cardOf={cardOf} close={() => setView(null)} choose={(zone, i) => { setPick({ zone, i }); setView(null); }} />}
+          {view && <Viewer view={view} side={side} opp={opp} cardOf={cardOf} close={() => setView(null)} choose={(zone, i) => { choose({ zone, i }); setView(null); }} />}
 
           <LogChat log={log} me={me.name} chat={chat} setChat={setChat} say={(line) => { addLog(line); send("log", { text: line }); }} />
         </aside>

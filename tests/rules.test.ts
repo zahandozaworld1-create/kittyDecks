@@ -1,0 +1,87 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ZONES, type Side, type Inst } from "../src/lib/game.ts";
+import { actionsFor, type Info, type Turn } from "../src/lib/rules.ts";
+
+const INFO: Record<string, Info> = {
+  M2: { name: "Two", type: "Monster", size: 2, power: 5000, critical: 2, call: { gauge: 1, life: 0 } },
+  M1: { name: "One", type: "Monster", size: 1, k: ["Double Attack", "Move", "Soulguard"], lifelink: 2 },
+  B: { name: "Buddy", type: "Monster", size: 1 },
+  S: { name: "Spell", type: "Spell", cast: { gauge: 2, life: 0 } },
+  SC: { name: "Counter spell", type: "Spell", k: ["Counter"] },
+  SET: { name: "Set spell", type: "Spell", k: ["Set"] },
+  I: { name: "Sword", type: "Item", power: 3000, critical: 2 },
+  IC: { name: "New sword", type: "Item", k: ["Equipment Change"] },
+  IM: { name: "Impact monster", type: "Impact Monster", size: 3 },
+};
+const info = (no: string) => INFO[no];
+let id = 0;
+const side = (z: Partial<Record<string, string[]>>, extra: Partial<Side> = {}): Side => ({
+  life: 10, ...extra,
+  zones: Object.fromEntries(ZONES.map((k) => [k, (z[k] ?? []).map((no): Inst => ({ id: id++, no }))])) as Side["zones"],
+});
+const turn = (phase: Turn["phase"], who = "me", n = 3, atk = 0): Turn => ({ id: who, phase, n, atk });
+const labels = (s: Side, zone: string, i: number, t: Turn | null) => actionsFor({ side: s, zone: zone as never, i, info, turn: t, me: "me" }).filter((a) => !a.why).map((a) => a.label);
+const act = (s: Side, zone: string, i: number, t: Turn, label: string) => actionsFor({ side: s, zone: zone as never, i, info, turn: t, me: "me" }).find((a) => a.label === label)!;
+
+test("monsters are called only in your main phase, paying the call cost", () => {
+  const s = side({ hand: ["M2"], gauge: ["x"] });
+  assert.deepEqual(labels(s, "hand", 0, turn("attack")), []);
+  assert.deepEqual(labels(s, "hand", 0, turn("main", "opp")), []);
+  const a = act(s, "hand", 0, turn("main"), "Call to Center");
+  assert.equal(a.next.zones.center[0].no, "M2");
+  assert.equal(a.next.zones.gauge.length, 0);
+  assert.ok(act(side({ hand: ["M2"] }), "hand", 0, turn("main"), "Call to Left").why, "needs gauge");
+  assert.ok(labels(side({ hand: ["IM"], center: ["M2"] }), "hand", 0, turn("final")).includes("Call to Left (over size 3)"));
+  assert.deepEqual(labels(side({ hand: ["IM"] }), "hand", 0, turn("main")), []);
+});
+
+test("buddy call once per game: +1 life and the buddy zone card rests", () => {
+  const s = side({ hand: ["B"], buddy: ["B"] });
+  const a = act(s, "hand", 0, turn("main"), "Buddy call to Right");
+  assert.equal(a.next.life, 11);
+  assert.equal(a.next.zones.buddy[0].rest, true);
+  assert.ok(!labels(a.next.zones.hand.length ? a.next : { ...s, buddied: true }, "hand", 0, turn("main")).some((l) => l.startsWith("Buddy")));
+});
+
+test("spells: main phase, Counter at any time, Set spells go to the set zone", () => {
+  assert.deepEqual(labels(side({ hand: ["S"], gauge: ["a", "b"] }), "hand", 0, turn("attack")), []);
+  assert.deepEqual(labels(side({ hand: ["SC"] }), "hand", 0, turn("attack", "opp")), ["Cast"]);
+  assert.equal(act(side({ hand: ["SET"] }), "hand", 0, turn("main"), "Cast and set").next.zones.set.length, 1);
+});
+
+test("items: one equipped; Equipment Change returns the old item to the hand once a turn", () => {
+  const s = side({ hand: ["IC"], item: ["I"] });
+  assert.equal(act(s, "hand", 0, turn("main"), "Equip").next.zones.drop[0].no, "I");
+  const ec = act(s, "hand", 0, turn("main"), "Equip (Equipment Change)").next;
+  assert.equal(ec.zones.hand[0].no, "I");
+  assert.ok(!labels({ ...ec, zones: { ...ec.zones, hand: [...ec.zones.hand, { id: 999, no: "IC" }] } }, "hand", 1, turn("main")).includes("Equip (Equipment Change)"));
+});
+
+test("attacks: attack phase only, item needs an empty center, first turn attacks once, Double Attack stands once", () => {
+  const s = side({ center: ["M1"], item: ["I"] });
+  assert.ok(!labels(s, "center", 0, turn("main")).includes("Attack"));
+  assert.ok(labels(s, "center", 0, turn("attack")).includes("Attack"));
+  assert.ok(!labels(s, "item", 0, turn("attack")).includes("Attack"));
+  const once = act(s, "center", 0, turn("attack", "me", 1), "Attack").next;
+  assert.ok(!labels(once, "item", 0, turn("attack", "me", 1)).includes("Attack"));
+  const stood = act(once, "center", 0, turn("attack", "me", 1), "Stand (Double Attack)").next;
+  assert.equal(stood.zones.center[0].rest, false);
+  const again = act(stood, "center", 0, turn("attack", "me", 1), "Attack").next;
+  assert.ok(!labels(again, "center", 0, turn("attack", "me", 1)).some((l) => l.startsWith("Stand")));
+});
+
+test("Move only at the start of an attack phase; Soulguard needs soul; Lifelink costs life", () => {
+  const s = side({ left: ["M1", "x"] });
+  assert.ok(labels(s, "left", 0, turn("attack", "opp")).includes("Move to Center"));
+  assert.ok(!labels(s, "left", 0, turn("attack", "opp", 3, 1)).includes("Move to Center"));
+  assert.equal(act(s, "left", 0, turn("main", "opp"), "Soulguard").next.zones.left.length, 1);
+  assert.ok(!labels(side({ left: ["M1"] }), "left", 0, turn("main")).includes("Soulguard"));
+  const gone = act(s, "left", 0, turn("main"), "Destroyed → drop").next;
+  assert.equal(gone.life, 8);
+  assert.equal(gone.zones.drop.length, 2);
+});
+
+test("nothing is allowed before the first turn is rolled", () => {
+  assert.deepEqual(labels(side({ hand: ["M2"], gauge: ["x"] }), "hand", 0, null), []);
+});

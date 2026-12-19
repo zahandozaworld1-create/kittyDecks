@@ -1,0 +1,165 @@
+// The rulebook's limits on what a clicked card may do: timing (phase and whose turn), costs, size, and keyword abilities.
+// Card text itself is not modelled; the table keeps a separate, logged "card effect" menu for that.
+import { SLOTS, move, type Inst, type Side, type Zone } from "./game.ts";
+
+export type Phase = "start" | "main" | "attack" | "final";
+export const PHASES: Phase[] = ["start", "main", "attack", "final"];
+// Shared by both players. n counts turns from 1 (the first player's first turn); atk counts attacks declared this turn.
+export type Turn = { id: string; phase: Phase; n: number; atk: number };
+export type Cost = { gauge: number; life: number; other?: boolean };
+export type Info = {
+  name: string; type: string; size?: number; power?: number; critical?: number; defense?: number;
+  attrs?: string[]; k?: string[]; lifelink?: number; call?: Cost; cast?: Cost; equip?: Cost;
+};
+// What this player has used up this turn (reset when the turn number changes).
+export type Used = { n: number; drew?: boolean; charged?: boolean; eqc?: boolean; attacks: number; restood: Record<number, number> };
+export type Action = { label: string; text: string; next: Side; why?: string; attack?: boolean };
+type Ctx = { side: Side; zone: Zone; i: number; info: (no: string) => Info; turn: Turn | null; me: string };
+
+const AREAS = ["left", "center", "right"] as const;
+const LANE: Record<string, string> = { left: "Left", center: "Center", right: "Right", item: "Item" };
+const EXTRA: [string, number][] = [["Hextuple Attack", 5], ["Quadruple Attack", 3], ["Triple Attack", 2], ["Double Attack", 1]];
+const has = (x: Info, k: string) => !!x.k?.includes(k);
+
+export const usedOf = (s: Side, n: number): Used => (s.used?.n === n ? s.used : { n, attacks: 0, restood: {} });
+const withUsed = (s: Side, n: number, u: Partial<Used>): Side => ({ ...s, used: { ...usedOf(s, n), ...u } });
+
+// Size on the field: the top card of each monster area.
+export const fieldSize = (s: Side, info: Ctx["info"], skip?: Zone) =>
+  AREAS.filter((a) => a !== skip).reduce((t, a) => t + (s.zones[a][0] ? info(s.zones[a][0].no).size ?? 0 : 0), 0);
+
+// Pays a printed cost from the top of the gauge and from life; null when the gauge is short.
+export function pay(s: Side, c?: Cost): Side | null {
+  if (!c) return s;
+  if (s.zones.gauge.length < c.gauge) return null;
+  let t = s;
+  for (let k = 0; k < c.gauge; k++) t = move(t, "gauge", 0, "drop");
+  return { ...t, life: t.life - c.life };
+}
+const costText = (c?: Cost) => (!c ? "" : [c.gauge && `${c.gauge} gauge`, c.life && `${c.life} life`].filter(Boolean).join(" and ") + (c.other ? " (plus its other costs)" : ""));
+
+// A whole pile leaves a field area: the card goes to `to`, its soul to the drop, and Lifelink takes its life.
+export function clearArea(s: Side, area: Zone, info: Ctx["info"], to: Zone = "drop"): Side {
+  const [top, ...soul] = s.zones[area];
+  if (!top) return s;
+  const zones = { ...s.zones, [area]: [], drop: [...soul.map((c) => ({ ...c, rest: false })), ...s.zones.drop] };
+  zones[to] = [{ ...top, rest: false }, ...zones[to]];
+  return { ...s, zones, life: s.life - (info(top.no).lifelink ?? 0) };
+}
+const moveArea = (s: Side, from: Zone, to: Zone): Side => ({ ...s, zones: { ...s.zones, [to]: s.zones[from], [from]: [] } });
+
+// Takes card i out of `zone` and puts it on top of `area`, sending whatever was there to `old`.
+function place(s: Side, zone: Zone, i: number, area: Zone, info: Ctx["info"], old: Zone = "drop"): Side {
+  const card = s.zones[zone][i];
+  const t = { ...s, zones: { ...s.zones, [zone]: s.zones[zone].filter((_, k) => k !== i) } };
+  const cleared = clearArea(t, area, info, old);
+  return { ...cleared, zones: { ...cleared.zones, [area]: [{ ...card, rest: false }] } };
+}
+
+export function actionsFor({ side, zone, i, info, turn, me }: Ctx): Action[] {
+  const card: Inst | undefined = side.zones[zone][i];
+  if (!card || !turn) return [];
+  const x = info(card.no);
+  const mine = turn.id === me;
+  const n = turn.n;
+  const u = usedOf(side, n);
+  const main = mine && turn.phase === "main";
+  const final = mine && turn.phase === "final";
+  const out: Action[] = [];
+  const add = (label: string, text: string, next: Side | null, why?: string, attack?: boolean) =>
+    out.push({ label, text, next: next ?? side, why: next ? why : why ?? "Not enough gauge", attack });
+
+  // Calls a monster from `zone` to each monster area, paying its call cost.
+  const calls = (via = "") => {
+    const buddy = side.zones.buddy[0];
+    const canBuddy = !side.buddied && zone === "hand" && buddy && !buddy.rest && info(buddy.no).name === x.name;
+    for (const a of AREAS) {
+      const paid = pay(side, x.call);
+      const over = fieldSize(side, info, a) + (x.size ?? 0) > 3;
+      const note = `${costText(x.call) ? `, paying ${costText(x.call)}` : ""}${side.zones[a].length ? `; ${info(side.zones[a][0].no).name} went to the drop` : ""}`;
+      add(`Call to ${LANE[a]}${via}${over ? " (over size 3)" : ""}`, `called ${x.name} to ${LANE[a]}${via}${note}`, paid && place(paid, zone, i, a, info));
+      if (canBuddy && paid) {
+        const t = place(paid, zone, i, a, info);
+        add(`Buddy call to ${LANE[a]}`, `buddy called ${x.name} to ${LANE[a]}${note}, and gained 1 life`,
+          { ...t, life: t.life + 1, buddied: true, zones: { ...t.zones, buddy: t.zones.buddy.map((c, k) => (k ? c : { ...c, rest: true })) } });
+      }
+    }
+  };
+  const equip = (cost?: Cost, via = "") => {
+    const paid = pay(side, cost);
+    const old = side.zones.item[0];
+    add(`Equip${via}`, `equipped ${x.name}${via}${costText(cost) ? `, paying ${costText(cost)}` : ""}${old ? `; ${info(old.no).name} went to the drop` : ""}`, paid && place(paid, zone, i, "item", info));
+    if (old && has(x, "Equipment Change") && !u.eqc && paid)
+      add("Equip (Equipment Change)", `equipped ${x.name} with Equipment Change; ${info(old.no).name} went back to the hand`, withUsed(place(paid, zone, i, "item", info, "hand"), n, { eqc: true }));
+  };
+  const cast = () => {
+    const paid = pay(side, x.cast);
+    const to: Zone = has(x, "Set") ? "set" : "drop";
+    add(to === "set" ? "Cast and set" : "Cast", `cast ${x.name}${to === "set" ? " and set it" : ""}${costText(x.cast) ? `, paying ${costText(x.cast)}` : ""}`,
+      paid && move(paid, zone, i, to));
+  };
+
+  if (zone === "hand") {
+    const counter = has(x, "Counter");
+    if (x.type === "Monster" && main) calls();
+    if (x.type === "Impact Monster" && final) calls();
+    if (x.type === "Item" && (main || (counter && mine))) equip(x.equip);
+    if (x.type === "Spell" && (main || counter)) cast();
+    if (x.type === "Impact" && (final || counter)) cast();
+    if (x.type === "Monster") {
+      for (const k of ["Transform", "Ride", "Station", "Dragonify"]) if (has(x, k) && main) equip(undefined, ` (${k})`);
+      if (has(x, "Impact Transform") && final) equip(undefined, " (Impact Transform)");
+      if (has(x, "Crossnize") && main)
+        for (const a of AREAS) {
+          const host = side.zones[a][0];
+          if (host && info(host.no).attrs?.includes("Neodragon"))
+            add(`Crossnize into ${info(host.no).name}`, `crossnized ${x.name} into the soul of ${info(host.no).name}`, move(side, "hand", i, a, "bottom"));
+        }
+    }
+    if (mine && turn.phase === "start" && !u.charged) {
+      const t = withUsed(move(side, "hand", i, "gauge"), n, { charged: true });
+      add("Charge & draw", "charged a card and drew", t.zones.deck.length ? move(t, "deck", 0, "hand", "bottom") : t);
+    }
+  }
+
+  if ((SLOTS as readonly string[]).includes(zone) && i === 0) {
+    const area = zone;
+    const items = area === "item";
+    const extra = EXTRA.find(([k]) => has(x, k));
+    const soul = side.zones[area].length - 1;
+    if (mine && turn.phase === "attack" && !card.rest) {
+      const why = items && side.zones.center.length ? "Your item can attack only while your center is empty"
+        : n === 1 && u.attacks >= 1 ? "The first player attacks only once on the first turn" : undefined;
+      const rested = { ...side, zones: { ...side.zones, [area]: side.zones[area].map((c, k) => (k ? c : { ...c, rest: true })) } };
+      const stats = [x.power !== undefined && `${x.power} power`, x.critical !== undefined && `${x.critical} critical`].filter(Boolean).join(", ");
+      add("Attack", `attacked with ${x.name}${stats ? ` (${stats})` : ""}${has(x, "Penetrate") ? " [Penetrate]" : ""}`,
+        withUsed(rested, n, { attacks: u.attacks + 1 }), why, true);
+    }
+    if (mine && turn.phase === "attack" && card.rest && extra && (u.restood[card.id] ?? 0) < extra[1])
+      add(`Stand (${extra[0]})`, `stood ${x.name} with ${extra[0]}`, withUsed({ ...side, zones: { ...side.zones, [area]: side.zones[area].map((c, k) => (k ? c : { ...c, rest: false })) } }, n,
+        { restood: { ...u.restood, [card.id]: (u.restood[card.id] ?? 0) + 1 } }));
+    if (has(x, "Move") && !items && turn.phase === "attack" && turn.atk === 0)
+      for (const a of AREAS) if (a !== area && !side.zones[a].length) add(`Move to ${LANE[a]}`, `moved ${x.name} to ${LANE[a]} [Move]`, moveArea(side, area, a));
+    if (has(x, "Counterattack") && !mine && turn.phase === "attack")
+      add("Counterattack", `used Counterattack: ${x.name} destroys the monster that attacked it`, side);
+    if (main && !items) for (const k of ["Transform", "Ride"]) if (has(x, k)) {
+      const t = clearArea(side, "item", info);
+      const [, ...soulCards] = t.zones[area];
+      add(`Equip (${k})`, `equipped ${x.name} as an item (${k}); its soul went to the drop`,
+        { ...t, zones: { ...t.zones, item: [{ ...card, rest: false }], [area]: [], drop: [...soulCards, ...t.zones.drop] } });
+    }
+    if (has(x, "Soulguard") && soul > 0)
+      add("Soulguard", `used Soulguard: ${x.name} stays, 1 soul went to the drop`, move(side, area, soul, "drop"));
+    add(items ? "Destroyed / to drop" : "Destroyed → drop", `${x.name} went to the drop${x.lifelink ? ` [Lifelink ${x.lifelink}]` : ""}`, clearArea(side, area, info));
+  }
+
+  // A card in a soul (index 1+ of a field area).
+  if ((SLOTS as readonly string[]).includes(zone) && i > 0 && has(x, "Purge")) {
+    const host = info(side.zones[zone][0].no);
+    if (x.attrs?.includes("Weaponry") && host.attrs?.includes("Mobile Aerial Team"))
+      add("Purge → gauge", `purged ${x.name} from the soul of ${host.name} into the gauge`, move(side, zone, i, "gauge"));
+  }
+  if (zone === "set") add("Destroyed → drop", `${x.name} left the set zone`, move(side, "set", i, "drop"));
+  if (zone === "drop" && has(x, "Ambush") && main && x.type === "Monster") calls(" (Ambush)");
+  return out;
+}

@@ -1,11 +1,12 @@
-// Online play state, untap.in style: each player moves their own cards by hand; the site does not enforce the rules.
+// Online play state: each player moves their own cards; rules.ts decides which moves the rulebook allows.
 import type { Deck } from "@/lib/deck";
 
 export const SLOTS = ["item", "left", "center", "right"] as const;
 export const ZONES = ["hand", "deck", "gauge", "drop", "flag", "buddy", "set", ...SLOTS] as const;
 export type Zone = (typeof ZONES)[number];
 export type Inst = { id: number; no: string; rest?: boolean };
-export type Side = { life: number; zones: Record<Zone, Inst[]>; mulled?: boolean };
+// used: what this player has spent this turn (see rules.ts); buddied: the once-per-game buddy call is done.
+export type Side = { life: number; zones: Record<Zone, Inst[]>; mulled?: boolean; buddied?: boolean; used?: import("./rules.ts").Used };
 // What the opponent sees: no hand, deck order or gauge contents.
 export type PublicSide = { id: string; name: string; life: number; hand: number; deck: number; gauge: number; zones: Partial<Record<Zone, Inst[]>> };
 
