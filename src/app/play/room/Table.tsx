@@ -9,7 +9,7 @@ import { useDecks } from "@/lib/decks";
 import { useCollection } from "@/lib/collection";
 import { supabase } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
-import { LABEL, SLOTS, describe, draw, move, newSide, publicSide, shuffleDeck, toggleRest, type Inst, type PublicSide, type Side, type Zone } from "@/lib/game";
+import { LABEL, SLOTS, describe, draw, move, mulligan, newSide, publicSide, shuffleDeck, standAll, toggleRest, type Inst, type PublicSide, type Side, type Zone } from "@/lib/game";
 import { useMe } from "../me";
 
 const onHash = (l: () => void) => { addEventListener("hashchange", l); return () => removeEventListener("hashchange", l); };
@@ -20,7 +20,7 @@ const DESTS: Zone[] = ["hand", ...SLOTS, "set", "gauge", "drop", "buddy"];
 const btn = "rounded-md border border-zinc-700 px-2 py-1 text-xs hover:border-zinc-400 disabled:opacity-40";
 
 type Pick = { zone: Zone; i: number };
-type View = { who: "me" | "opp"; zone: Zone } | null;
+type View = { who: "me" | "opp"; zone: Zone; id?: string } | null;
 
 export function Table({ cards }: { cards: Card[] }) {
   const byNumber = useMemo(() => new Map(cards.map((c) => [c.number, c])), [cards]);
@@ -33,7 +33,8 @@ export function Table({ cards }: { cards: Card[] }) {
   const saved = useSyncExternalStore(never, () => (code ? sessionStorage.getItem(key) : null), () => null);
 
   const [side, setSide] = useState<Side | null>(null);
-  const [opp, setOpp] = useState<PublicSide | null>(null);
+  const [tables, setTables] = useState<Record<string, PublicSide>>({}); // everyone else's table, by player id
+  const [watching, setWatching] = useState(false);
   const [oppHere, setOppHere] = useState(false);
   const [turn, setTurn] = useState("");
   const [log, setLog] = useState<string[]>([]);
@@ -55,7 +56,8 @@ export function Table({ cards }: { cards: Card[] }) {
       if (s) void c.send({ type: "broadcast", event: "state", payload: publicSide(s, me.id, me.name) });
       if (mine.current.turn) void c.send({ type: "broadcast", event: "turn", payload: { id: mine.current.turn } });
     };
-    c.on("broadcast", { event: "state" }, ({ payload }) => setOpp(payload as PublicSide))
+    c.on("broadcast", { event: "state" }, ({ payload }) => { const t = payload as PublicSide; setTables((all) => ({ ...all, [t.id]: t })); })
+      .on("broadcast", { event: "leave" }, ({ payload }) => setTables((all) => { const rest = { ...all }; delete rest[(payload as { id: string }).id]; return rest; }))
       .on("broadcast", { event: "log" }, ({ payload }) => addLog((payload as { text: string }).text))
       .on("broadcast", { event: "turn" }, ({ payload }) => { mine.current.turn = (payload as { id: string }).id; setTurn(mine.current.turn); })
       .on("presence", { event: "sync" }, () => setOppHere(Object.keys(c.presenceState()).some((k) => k !== me.id)))
@@ -84,11 +86,38 @@ export function Table({ cards }: { cards: Card[] }) {
   if (!me) return null;
 
   const nameOf = (no: string) => byNumber.get(no)?.name ?? no;
+  const others = Object.values(tables).filter((t) => t.id !== me.id).sort((a, b) => a.id.localeCompare(b.id));
+  const opp = side ? others[0] ?? null : null;
+  const who = (id: string) => (id === me.id ? me.name : tables[id]?.name ?? "A player");
   const cardOf = (c: Inst) => byNumber.get(c.no) ?? { set: "", number: c.no, name: c.no, type: "", world: "", rarity: "", wiki: "#" };
   const link = typeof location === "undefined" ? "" : location.href;
 
+  // Spectators see every player's table, read-only, with the log and chat.
+  if (!side && watching) {
+    return (
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold">Watching room {code}</span>
+          <span className="font-semibold text-amber-300">{turn ? `${who(turn)}'s turn` : "Not started yet"}</span>
+          <button className={`${btn} ml-auto`} onClick={() => setWatching(false)}>Stop watching</button>
+        </div>
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="space-y-3">
+            {others.length === 0 && <p className="text-sm text-zinc-500">No one has picked a deck yet.</p>}
+            {others.map((t) => <Board key={t.id} p={t} cardOf={cardOf} onZone={(z) => setView({ who: "opp", zone: z, id: t.id })} />)}
+          </div>
+          <aside className="space-y-2">
+            {view && <Viewer view={view} side={null} opp={tables[view.id ?? ""] ?? null} cardOf={cardOf} close={() => setView(null)} choose={() => {}} />}
+            <LogChat log={log} me={me.name} chat={chat} setChat={setChat} say={(line) => { addLog(line); send("log", { text: line }); }} />
+          </aside>
+        </div>
+      </div>
+    );
+  }
+
   // Before the game: pick a deck (or resume after a reload).
   if (!side) {
+    const full = others.length >= 2;
     const usable = decks.filter((d) => d.flag && d.buddy && Object.keys(d.cards).length);
     return (
       <div className="max-w-2xl space-y-4">
@@ -96,13 +125,15 @@ export function Table({ cards }: { cards: Card[] }) {
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-zinc-400">Invite a friend with this link:</span>
           <button className={btn} onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true)).catch(() => {})}>{copied ? "Copied" : "Copy link"}</button>
-          <span role="status" className={oppHere ? "text-emerald-300" : "text-zinc-500"}>{oppHere ? `${opp?.name ?? "Your opponent"} is here` : "Waiting for an opponent…"}</span>
+          <span role="status" className={oppHere ? "text-emerald-300" : "text-zinc-500"}>{oppHere ? `${others[0]?.name ?? "Your opponent"} is here` : "Waiting for an opponent…"}</span>
           {!oppHere && <Link href="/play" className="text-amber-300 hover:underline">Opponent not arriving? Back to Quick match</Link>}
         </div>
         {saved && <button className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-black" onClick={() => apply(JSON.parse(saved) as Side, "is back at the table")}>Resume your game</button>}
-        <h2 className="font-semibold">Choose a deck</h2>
+        {full && <p className="text-sm text-zinc-300">{others.map((t) => t.name).join(" and ")} are already playing here.</p>}
+        <button className={btn} onClick={() => setWatching(true)}>Watch this room</button>
+        {!full && <h2 className="font-semibold">Or choose a deck to play</h2>}
         {usable.length === 0 && <p className="text-sm text-zinc-400">You need a deck with a flag and a buddy. <Link href="/decks/build" className="text-amber-300 hover:underline">Build one</Link>.</p>}
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid gap-2 sm:grid-cols-2" hidden={full}>
           {usable.map((d) => {
             const bad = checkDeck(d, byNumber, col).filter((c) => !c.ok);
             return (
@@ -128,18 +159,21 @@ export function Table({ cards }: { cards: Card[] }) {
   const picked = pick && side.zones[pick.zone][pick.i];
   const mePub = publicSide(side, me.id, me.name);
   const myTurn = turn === me.id;
+  const z = side.zones;
+  // Mulligan is allowed once, before the player has done anything with their opening cards.
+  const fresh = !side.mulled && z.hand.length === 6 && z.gauge.length === 2 && !z.drop.length && FIELD.every((f) => !z[f].length);
 
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-semibold">Room {code}</span>
-        <span className={oppHere ? "text-emerald-300" : "text-zinc-500"}>{oppHere ? `${opp?.name ?? "Opponent"} connected` : "Opponent not connected"}</span>
-        <span className="font-semibold text-amber-300">{turn ? (myTurn ? "Your turn" : `${opp?.name ?? "Opponent"}'s turn`) : "No one has started"}</span>
+        <span className={oppHere ? "text-emerald-300" : "text-zinc-500"}>{oppHere ? `${opp?.name ?? others[0]?.name ?? "Opponent"} connected` : "Opponent not connected"}</span>
+        <span className="font-semibold text-amber-300">{turn ? (myTurn ? "Your turn" : `${who(turn)}'s turn`) : "No one has started"}</span>
         <div className="ml-auto flex flex-wrap gap-2">
           {!turn && opp && <button className={btn} onClick={() => { const first = coin() ? me.id : opp.id; setTurnTo(first, `rolled: ${first === me.id ? me.name : opp.name} goes first`); }}>Roll for first turn</button>}
           {myTurn && opp && <button className={btn} onClick={() => setTurnTo(opp.id, "ended their turn")}>End turn</button>}
           <button className={btn} onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy room link</button>
-          <button className={btn} onClick={() => { if (confirm("Leave this game? Your table here is cleared.")) { sessionStorage.removeItem(key); send("log", { text: `${me.name} left the table` }); router.push("/play"); } }}>Leave</button>
+          <button className={btn} onClick={() => { if (confirm("Leave this game? Your table here is cleared.")) { sessionStorage.removeItem(key); send("log", { text: `${me.name} left the table` }); send("leave", { id: me.id }); router.push("/play"); } }}>Leave</button>
         </div>
       </div>
 
@@ -154,6 +188,9 @@ export function Table({ cards }: { cards: Card[] }) {
             </>} />
 
           <div className="flex flex-wrap gap-2">
+            {fresh && <button className={`${btn} border-amber-400 text-amber-300`} onClick={() => { if (confirm("Mulligan? Your hand and gauge go back, the deck is shuffled, and you get a new 6 cards and 2 gauge. Once per game.")) apply(mulligan(side, Math.random), "took a mulligan"); }}>Mulligan</button>}
+            {myTurn && <button className={`${btn} border-emerald-600 text-emerald-300`} disabled={!z.deck.length} onClick={() => apply(draw(standAll(side)), "started their turn: stood their cards and drew")}>Start phase</button>}
+            <button className={btn} onClick={() => apply(standAll(side), "stood their cards")}>Stand all</button>
             <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(draw(side), "drew a card")}>Draw</button>
             <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(move(side, "deck", 0, "gauge"), "put the top card of their deck into the gauge")}>Deck top → gauge</button>
             <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(move(side, "deck", 0, "drop"), describe(nameOf(side.zones.deck[0].no), "deck", "drop"))}>Deck top → drop</button>
@@ -189,16 +226,7 @@ export function Table({ cards }: { cards: Card[] }) {
 
           {view && <Viewer view={view} side={side} opp={opp} cardOf={cardOf} close={() => setView(null)} choose={(zone, i) => { setPick({ zone, i }); setView(null); }} />}
 
-          <section aria-label="Game log" className="rounded-lg border border-zinc-800 bg-zinc-900 p-2">
-            <h2 className="mb-1 text-sm font-semibold text-zinc-300">Log and chat</h2>
-            <ol className="flex max-h-72 flex-col-reverse overflow-y-auto text-xs text-zinc-300" aria-live="polite">
-              {[...log].reverse().map((t, i) => <li key={log.length - i}>{t}</li>)}
-            </ol>
-            <form className="mt-2 flex gap-1" onSubmit={(e) => { e.preventDefault(); const t = chat.trim().slice(0, 300); if (!t) return; const line = `${me.name}: ${t}`; addLog(line); send("log", { text: line }); setChat(""); }}>
-              <input aria-label="Chat message" value={chat} onChange={(e) => setChat(e.target.value)} placeholder="Say something" className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs" />
-              <button className={btn}>Send</button>
-            </form>
-          </section>
+          <LogChat log={log} me={me.name} chat={chat} setChat={setChat} say={(line) => { addLog(line); send("log", { text: line }); }} />
         </aside>
       </div>
     </div>
@@ -245,10 +273,25 @@ function Board({ p, mine, cardOf, onCard, onZone, extra }: {
   );
 }
 
+function LogChat({ log, me, chat, setChat, say }: { log: string[]; me: string; chat: string; setChat: (s: string) => void; say: (line: string) => void }) {
+  return (
+    <section aria-label="Game log" className="rounded-lg border border-zinc-800 bg-zinc-900 p-2">
+      <h2 className="mb-1 text-sm font-semibold text-zinc-300">Log and chat</h2>
+      <ol className="flex max-h-72 flex-col-reverse overflow-y-auto text-xs text-zinc-300" aria-live="polite">
+        {[...log].reverse().map((t, i) => <li key={log.length - i}>{t}</li>)}
+      </ol>
+      <form className="mt-2 flex gap-1" onSubmit={(e) => { e.preventDefault(); const t = chat.trim().slice(0, 300); if (!t) return; say(`${me}: ${t}`); setChat(""); }}>
+        <input aria-label="Chat message" value={chat} onChange={(e) => setChat(e.target.value)} placeholder="Say something" className="min-w-0 flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs" />
+        <button className={btn}>Send</button>
+      </form>
+    </section>
+  );
+}
+
 function Viewer({ view, side, opp, cardOf, close, choose }: {
-  view: NonNullable<View>; side: Side; opp: PublicSide | null; cardOf: (c: Inst) => Card; close: () => void; choose: (z: Zone, i: number) => void;
+  view: NonNullable<View>; side: Side | null; opp: PublicSide | null; cardOf: (c: Inst) => Card; close: () => void; choose: (z: Zone, i: number) => void;
 }) {
-  const list = view.who === "me" ? side.zones[view.zone] : opp?.zones[view.zone] ?? [];
+  const list = view.who === "me" ? side?.zones[view.zone] ?? [] : opp?.zones[view.zone] ?? [];
   return (
     <div className="space-y-2 rounded-lg border border-zinc-700 bg-zinc-900 p-3" role="dialog" aria-label={`${view.who === "me" ? "Your" : `${opp?.name}'s`} ${LABEL[view.zone]}`}>
       <div className="flex items-center text-sm font-semibold">

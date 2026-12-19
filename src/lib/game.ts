@@ -5,7 +5,7 @@ export const SLOTS = ["item", "left", "center", "right"] as const;
 export const ZONES = ["hand", "deck", "gauge", "drop", "flag", "buddy", "set", ...SLOTS] as const;
 export type Zone = (typeof ZONES)[number];
 export type Inst = { id: number; no: string; rest?: boolean };
-export type Side = { life: number; zones: Record<Zone, Inst[]> };
+export type Side = { life: number; zones: Record<Zone, Inst[]>; mulled?: boolean };
 // What the opponent sees: no hand, deck order or gauge contents.
 export type PublicSide = { id: string; name: string; life: number; hand: number; deck: number; gauge: number; zones: Partial<Record<Zone, Inst[]>> };
 
@@ -59,3 +59,14 @@ export function describe(name: string, from: Zone, to: Zone) {
   const seen = !HIDDEN.has(from) || !HIDDEN.has(to);
   return `moved ${seen ? name : "a card"} from ${LABEL[from]} to ${LABEL[to]}`;
 }
+
+// Regular Fight mulligan (once, before the game starts): the official order is hand back, shuffle, draw 6, then charge 2.
+// Our gauge was already charged from the deck, so hand and gauge both go back; the result is the same.
+export function mulligan(s: Side, rnd: () => number): Side {
+  const deck = shuffle([...s.zones.deck, ...s.zones.hand, ...s.zones.gauge], rnd);
+  return { ...s, mulled: true, zones: { ...s.zones, hand: deck.slice(0, 6), gauge: deck.slice(6, 8), deck: deck.slice(8) } };
+}
+
+// Start phase helper: stand every card on the field.
+export const standAll = (s: Side): Side =>
+  ({ ...s, zones: { ...s.zones, ...Object.fromEntries([...FIELD].map((z) => [z, s.zones[z].map((c) => (c.rest ? { ...c, rest: false } : c))])) } });

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newSide, move, draw, publicSide, describe, toggleRest, ZONES } from "../src/lib/game.ts";
+import { newSide, move, draw, publicSide, describe, toggleRest, mulligan, standAll, ZONES } from "../src/lib/game.ts";
 import { seeded } from "../src/lib/packs.ts";
 
 const deck = { id: "d", name: "t", flag: "F", buddy: "B", updated: 0, cards: { A: 4, C: 4, D: 4, E: 4, G: 4, H: 4, I: 4, J: 4, K: 4, L: 4, M: 4, N: 4, O: 2 } };
@@ -39,4 +39,24 @@ test("public view hides hand, deck and gauge, and logs hide hidden-to-hidden mov
   assert.equal(p.zones.gauge, undefined);
   assert.equal(describe("Drum", "hand", "gauge"), "moved a card from Hand to Gauge");
   assert.equal(describe("Drum", "hand", "center"), "moved Drum from Hand to Center");
+});
+
+test("mulligan gives a fresh 6 and 2 gauge from the whole deck, once marked", () => {
+  const s = newSide(deck, seeded(4));
+  const m = mulligan(s, seeded(5));
+  assert.equal(m.zones.hand.length, 6);
+  assert.equal(m.zones.gauge.length, 2);
+  assert.equal(m.zones.deck.length, 42);
+  assert.equal(m.mulled, true);
+  assert.equal(count(m), 52);
+  assert.notDeepEqual(m.zones.hand.map((c) => c.id), s.zones.hand.map((c) => c.id));
+});
+
+test("standAll stands field cards only", () => {
+  let s = newSide(deck, seeded(6));
+  s = move(s, "hand", 0, "left"); s = toggleRest(s, "left", 0);
+  s = toggleRest(s, "buddy", 0);
+  const t = standAll(s);
+  assert.equal(t.zones.left[0].rest, false);
+  assert.equal(t.zones.buddy[0].rest, true); // a buddy zone card rested by a buddy call stays rested
 });
