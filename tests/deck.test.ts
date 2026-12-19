@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkDeck, exportDeck, importDeck, type Deck } from "../src/lib/deck.ts";
+import { checkDeck, exportDeck, groupDeck, importDeck, type Deck } from "../src/lib/deck.ts";
 import type { Card } from "../src/lib/packs.ts";
 
 const mk = (number: string, name: string, type: string, world: string): Card => ({ set: "T", number, name, type, world, rarity: "C", wiki: "" });
@@ -21,4 +21,10 @@ test("ownership is reported", () => assert.match(checkDeck(base, by, { D0: 4 }).
 test("export then import round-trips", () => {
   const back = importDeck(exportDeck(base, by), by);
   assert.deepEqual(back, { flag: "F1", buddy: "B1", cards: base.cards });
+});
+
+test("groupDeck orders by type and skips unknown cards and zero counts from shared decks", () => {
+  const { groups, total } = groupDeck({ ...base, cards: { S1: 2, M1: 3, NOPE: 9, M2: 0 } }, by);
+  assert.deepEqual(groups.map((g) => g.t), ["Monster", "Spell"]);
+  assert.equal(total, 5);
 });

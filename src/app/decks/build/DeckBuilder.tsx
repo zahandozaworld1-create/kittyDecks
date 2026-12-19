@@ -2,12 +2,13 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { Card } from "@/lib/packs";
-import { checkDeck, exportDeck, importDeck, type Deck } from "@/lib/deck";
+import { checkDeck, exportDeck, groupDeck, importDeck, type Deck } from "@/lib/deck";
+import Link from "next/link";
+import { useAccount } from "@/lib/supabase";
 import { useDecks } from "@/lib/decks";
 import { useCollection } from "@/lib/collection";
 import { CardFrame } from "@/components/CardFrame";
 
-const TYPE_ORDER = ["Monster", "Impact Monster", "Spell", "Impact", "Item"];
 const SHOW = 60;
 const onHash = (l: () => void) => { addEventListener("hashchange", l); return () => removeEventListener("hashchange", l); };
 
@@ -15,6 +16,7 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
   const byNumber = useMemo(() => new Map(cards.map((c) => [c.number, c])), [cards]);
   const { decks, save, remove } = useDecks();
   const { col } = useCollection();
+  const { user, username } = useAccount();
   const [q, setQ] = useState("");
   const [world, setWorld] = useState("");
   const [type, setType] = useState("");
@@ -58,10 +60,7 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
 
   if (!deck) return null;
   const checks = checkDeck(deck, byNumber, col);
-  const entries = Object.entries(deck.cards).flatMap(([n, k]) => { const c = byNumber.get(n); return c ? [{ c, k }] : []; });
-  const groups = [...TYPE_ORDER, ...new Set(entries.map((e) => e.c.type).filter((t) => !TYPE_ORDER.includes(t)))]
-    .map((t) => ({ t, list: entries.filter((e) => e.c.type === t) })).filter((g) => g.list.length);
-  const total = entries.reduce((a, e) => a + e.k, 0);
+  const { groups, total } = groupDeck(deck, byNumber);
   const flag = deck.flag ? byNumber.get(deck.flag) : undefined;
   const buddy = deck.buddy ? byNumber.get(deck.buddy) : undefined;
   const field = "rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-sm";
@@ -78,6 +77,15 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
           <button className={btn} onClick={() => setText("")}>Import</button>
           <button className={btn} onClick={() => { remove(deck.id); router.push("/decks"); }}>Delete</button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        {!user ? <span className="text-zinc-400"><Link href="/login" className="text-amber-300 hover:underline">Sign in</Link> to share this deck publicly.</span>
+          : username === null ? <span className="text-zinc-400"><Link href="/login" className="text-amber-300 hover:underline">Pick a username</Link> to share this deck publicly.</span>
+          : username && <>
+            <label className="flex items-center gap-1"><input type="checkbox" checked={!!deck.public} onChange={(e) => update((d) => ({ ...d, public: e.target.checked }))} /> Public: anyone can view and copy it</label>
+            {deck.public && <Link href={`/decks/view#${deck.id}`} className="text-amber-300 hover:underline">Public page</Link>}
+          </>}
       </div>
 
       {text !== null && (

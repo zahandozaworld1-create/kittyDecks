@@ -2,7 +2,7 @@
 // 1 flag, 1 buddy monster, 50 or more other cards, at most 4 copies of a card name (the buddy is not counted).
 import type { Card } from "@/lib/packs";
 
-export type Deck = { id: string; name: string; flag?: string; buddy?: string; cards: Record<string, number>; updated: number };
+export type Deck = { id: string; name: string; flag?: string; buddy?: string; cards: Record<string, number>; updated: number; public?: boolean };
 export type Check = { ok: boolean; text: string };
 
 const isMonster = (c: Card) => /Monster/.test(c.type);
@@ -56,4 +56,13 @@ export function importDeck(text: string, byNumber: Map<string, Card>): Omit<Deck
     if (m && byNumber.has(m[2])) out.cards[m[2]] = (out.cards[m[2]] ?? 0) + Number(m[1]);
   }
   return out;
+}
+
+const TYPE_ORDER = ["Monster", "Impact Monster", "Spell", "Impact", "Item"];
+// The deck's cards grouped by type in play order, for the builder and the public deck view.
+export function groupDeck(deck: Deck, byNumber: Map<string, Card>) {
+  const entries = Object.entries(deck.cards).flatMap(([n, k]) => { const c = byNumber.get(n); return c && k > 0 ? [{ c, k }] : []; });
+  const groups = [...TYPE_ORDER, ...new Set(entries.map((e) => e.c.type).filter((t) => !TYPE_ORDER.includes(t)))]
+    .map((t) => ({ t, list: entries.filter((e) => e.c.type === t) })).filter((g) => g.list.length);
+  return { groups, total: entries.reduce((a, e) => a + e.k, 0) };
 }

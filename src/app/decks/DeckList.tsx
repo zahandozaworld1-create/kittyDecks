@@ -12,7 +12,7 @@ export function DeckList() {
         {decks.map((d) => (
           <li key={d.id}>
             <Link href={`/decks/build#${d.id}`} className="block rounded-lg border border-zinc-800 bg-zinc-900 p-3 hover:border-amber-400">
-              <div className="font-medium">{d.name}</div>
+              <div className="font-medium">{d.name}{d.public && <span className="ml-2 text-xs text-emerald-400">Public</span>}</div>
               <div className="text-xs text-zinc-400">{Object.values(d.cards).reduce((a, b) => a + b, 0)} cards · edited {new Date(d.updated).toLocaleDateString()}</div>
             </Link>
           </li>

@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useEffect } from "react";
-import { supabase, useUser } from "@/lib/supabase";
+import { supabase, useAccount } from "@/lib/supabase";
 import { collectionStore, syncCollection } from "@/lib/collection";
 import { decksStore, syncDecks } from "@/lib/decks";
 
 export default function Account() {
-  const user = useUser();
+  const { user, username } = useAccount();
   useEffect(() => {
     if (user) void syncCollection().then(syncDecks);
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -21,7 +21,7 @@ export default function Account() {
   };
   return (
     <span className="ml-auto flex items-center gap-3 text-sm text-zinc-400">
-      <span className="hidden sm:inline">{user.email}</span>
+      <Link href="/login" className="hidden hover:text-white sm:inline">{username ?? user.email}</Link>
       <button onClick={signOut} className="text-zinc-300 hover:text-white">Sign out</button>
     </span>
   );

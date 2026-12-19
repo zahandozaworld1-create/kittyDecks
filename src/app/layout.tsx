@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Open Buddyfight packs, collect cards and build decks. A free fan site.",
 };
 
-const NAV = [["/packs", "Packs"], ["/collection", "Collection"], ["/decks", "Decks"], ["/cards", "Card list"]];
+const NAV = [["/packs", "Packs"], ["/collection", "Collection"], ["/decks", "My decks"], ["/decks/public", "Public decks"], ["/cards", "Card list"]];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
