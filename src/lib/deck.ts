@@ -61,3 +61,26 @@ export function groupDeck(deck: Deck, byNumber: Map<string, Card>) {
     .map((t) => ({ t, list: entries.filter((e) => e.c.type === t) })).filter((g) => g.list.length);
   return { groups, total: entries.reduce((a, e) => a + e.k, 0) };
 }
+
+type Meta = { size?: number; power?: number; k?: string[] };
+const OPENING = 6, BY_TURN3 = 9; // opening hand, then one draw a turn (shortcut: ignores Charge & Draw and the first player's skipped draw)
+// Chance that at least one of `k` copies is among the first `n` cards of an `N`-card deck.
+export const seenChance = (N: number, k: number, n: number) => { let miss = 1; for (let i = 0; i < Math.min(n, N); i++) miss *= Math.max(0, N - k - i) / (N - i); return 1 - miss; };
+
+// Deck statistics from each card's game facts (src/data/meta.json, keyed by card name).
+export function deckStats(deck: Deck, byNumber: Map<string, Card>, meta: Record<string, Meta>) {
+  const entries = Object.entries(deck.cards).flatMap(([n, k]) => { const c = byNumber.get(n); return c && k > 0 ? [{ c, k, m: meta[c.name] ?? {} }] : []; });
+  const total = entries.reduce((a, e) => a + e.k, 0);
+  const sizes = [0, 0, 0, 0];
+  const keywords = new Map<string, number>();
+  let power = 0, powered = 0; // no average cost: meta.json has costs for only some cards
+  for (const { c, k, m } of entries) {
+    if (/Monster/.test(c.type) && m.size !== undefined) sizes[Math.min(m.size, 3)] += k;
+    for (const w of m.k ?? []) keywords.set(w, (keywords.get(w) ?? 0) + k);
+    if (m.power !== undefined && /Monster/.test(c.type)) { power += m.power * k; powered += k; }
+  }
+  const odds = entries.map(({ c, k }) => ({ c, k, opening: seenChance(total, k, OPENING), turn3: seenChance(total, k, BY_TURN3) }))
+    .sort((a, b) => b.k - a.k || a.c.name.localeCompare(b.c.name));
+  return { total, sizes, keywords: [...keywords].sort((a, b) => b[1] - a[1]),
+    avgPower: powered ? power / powered : 0, odds };
+}

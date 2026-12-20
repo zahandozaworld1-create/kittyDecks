@@ -6,6 +6,7 @@ import type { Card } from "@/lib/packs";
 import { checkDeck, exportDeck, groupDeck, type Deck } from "@/lib/deck";
 import { fromRow, useDecks, type Row } from "@/lib/decks";
 import { supabase } from "@/lib/supabase";
+import { DeckStats } from "@/components/DeckStats";
 import { CardFrame } from "@/components/CardFrame";
 import { withArt } from "@/lib/printings";
 
@@ -87,6 +88,7 @@ export function DeckView({ cards }: { cards: Card[] }) {
               {checks.map((c) => <li key={c.text} className={c.ok ? "text-emerald-400" : "text-rose-400"}>{c.ok ? "✓" : "✗"} {c.text}</li>)}
             </ul>
           </div>
+          <DeckStats deck={deck} byNumber={byNumber} />
         </aside>
       </div>
     </div>

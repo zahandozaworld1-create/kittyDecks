@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useAccount } from "@/lib/supabase";
 import { useDecks } from "@/lib/decks";
 import { useCollection } from "@/lib/collection";
+import { DeckStats } from "@/components/DeckStats";
 import { CardFrame } from "@/components/CardFrame";
 import { ArtPicker, artOptions } from "@/components/ArtPicker";
 import { withArt } from "@/lib/printings";
@@ -165,6 +166,7 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
               {checks.map((c) => <li key={c.text} className={c.ok ? "text-emerald-400" : "text-rose-400"}>{c.ok ? "✓" : "✗"} {c.text}</li>)}
             </ul>
           </div>
+          <DeckStats deck={deck} byNumber={byNumber} />
         </aside>
       </div>
       {artFor && <ArtPicker card={artFor} options={artOptions(artFor, cards, col)} chosen={deck.art?.[artFor.number]} onClose={() => setArtFor(null)}

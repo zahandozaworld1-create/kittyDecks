@@ -44,3 +44,18 @@ test("world check also runs for flags named like the wiki's \"Dragon World (card
   const texts = checkDeck({ ...base, flag: "F2", cards: { ...base.cards, K1: 1 } }, by2).filter((c) => !c.ok).map((c) => c.text);
   assert.ok(texts.some((t) => /not Dragon World/.test(t)), texts.join("; "));
 });
+
+test("deck stats: sizes, keywords, costs and draw odds", async () => {
+  const { deckStats, seenChance } = await import("../src/lib/deck.ts");
+  const a = { set: "X", number: "A", name: "Alpha", type: "Monster", world: "Dragon World", rarity: "C", wiki: "" };
+  const b = { ...a, number: "B", name: "Beta", type: "Spell" };
+  const byNumber = new Map([["A", a], ["B", b]]);
+  const s = deckStats({ id: "d", name: "d", updated: 0, cards: { A: 4, B: 46 } }, byNumber,
+    { Alpha: { size: 2, power: 5000, k: ["Soulguard"] }, Beta: { k: ["Counter"] } });
+  assert.deepEqual(s.sizes, [0, 0, 4, 0]);
+  assert.deepEqual(s.keywords, [["Counter", 46], ["Soulguard", 4]]);
+  assert.equal(s.avgPower, 5000);
+  // 4 copies in 50 cards, opening hand of 6: 1 - (44·43·42·41)/(50·49·48·47) ≈ 41.05%
+  assert.ok(Math.abs(seenChance(50, 4, 6) - 0.41055) < 0.0001, String(seenChance(50, 4, 6)));
+  assert.equal(seenChance(50, 50, 6), 1);
+});
