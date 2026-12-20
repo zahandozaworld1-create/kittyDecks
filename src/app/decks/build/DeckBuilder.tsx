@@ -23,7 +23,6 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
   const [artFor, setArtFor] = useState<Card | null>(null);
   const [world, setWorld] = useState("");
   const [type, setType] = useState("");
-  const [mine, setMine] = useState(true);
   const [limit, setLimit] = useState(SHOW);
   const [text, setText] = useState<string | null>(null); // import/export panel
 
@@ -47,22 +46,23 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
 
   const worlds = useMemo(() => [...new Set(cards.flatMap((c) => c.world.split("/").map((w) => w.trim())))].filter((w) => w && w !== "-").sort(), [cards]);
   const types = useMemo(() => [...new Set(cards.map((c) => c.type))].sort(), [cards]);
+  // Every card, once per name, as its first printing with that printing's (default) art; other arts are unlocked by pulls, in the art picker.
+  const first = useMemo(() => { const m = new Map<string, Card>(); for (const c of cards) if (!m.has(c.name)) m.set(c.name, c); return m; }, [cards]);
   const results = useMemo(() => {
     const s = q.trim().toLowerCase();
     const seen = new Set<string>();
     return cards.filter((c) => {
-      if (mine && !col[c.number]) return false;
       if (world && !c.world.includes(world)) return false;
       if (type && c.type !== type) return false;
       if (s && !c.name.toLowerCase().includes(s) && !c.number.toLowerCase().includes(s)) return false;
-      if (seen.has(c.number)) return false;
-      seen.add(c.number);
+      if (seen.has(c.name)) return false;
+      seen.add(c.name);
       return true;
-    });
-  }, [cards, col, mine, q, world, type]);
+    }).map((c) => first.get(c.name)!);
+  }, [cards, first, q, world, type]);
 
   if (!deck) return null;
-  const checks = checkDeck(deck, byNumber, col);
+  const checks = checkDeck(deck, byNumber);
   const { groups, total } = groupDeck(deck, byNumber);
   const flag = deck.flag ? byNumber.get(deck.flag) : undefined;
   const buddy = deck.buddy ? byNumber.get(deck.buddy) : undefined;
@@ -113,7 +113,6 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
             <select aria-label="Type" value={type} onChange={(e) => setType(e.target.value)} className={field}>
               <option value="">All types</option>{types.map((t) => <option key={t}>{t}</option>)}
             </select>
-            <label className="flex items-center gap-1 text-sm"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Only my cards</label>
           </div>
           <p className="text-xs text-zinc-500">{results.length.toLocaleString()} cards · click to add, flags go to the flag slot</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
@@ -122,7 +121,7 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
             ))}
           </div>
           {results.length > limit && <button className={btn} onClick={() => setLimit(limit + SHOW)}>Show more</button>}
-          {mine && results.length === 0 && <p className="text-sm text-zinc-400">No matching cards in your collection. Untick Only my cards to see every card.</p>}
+          {results.length === 0 && <p className="text-sm text-zinc-400">No matching cards.</p>}
         </section>
 
         <section aria-label="Deck" className="space-y-4">

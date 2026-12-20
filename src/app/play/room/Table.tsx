@@ -6,7 +6,6 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import type { Card } from "@/lib/packs";
 import { checkDeck } from "@/lib/deck";
 import { useDecks } from "@/lib/decks";
-import { useCollection } from "@/lib/collection";
 import { supabase } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
 import { CardText } from "@/components/CardText";
@@ -39,7 +38,6 @@ export function Table({ cards }: { cards: Card[] }) {
   const me = useMe();
   const router = useRouter();
   const { decks } = useDecks();
-  const { col } = useCollection();
   const key = `kittydecks.game.${code}`;
   const saved = useSyncExternalStore(never, () => (code ? sessionStorage.getItem(key) : null), () => null);
 
@@ -188,7 +186,7 @@ export function Table({ cards }: { cards: Card[] }) {
         {usable.length === 0 && <p className="text-sm text-zinc-400">You need a deck with a flag and a buddy. <Link href="/decks/build" className="text-amber-300 hover:underline">Build one</Link>.</p>}
         <ul className="grid gap-2 sm:grid-cols-2" hidden={full}>
           {usable.map((d) => {
-            const bad = checkDeck(d, byNumber, col).filter((c) => !c.ok);
+            const bad = checkDeck(d, byNumber).filter((c) => !c.ok);
             return (
               <li key={d.id}>
                 <button className="w-full rounded-lg border border-zinc-800 bg-zinc-900 p-3 text-left hover:border-amber-400"

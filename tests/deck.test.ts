@@ -17,7 +17,6 @@ test("copy limit counts the same name across printings", () =>
   assert.match(fails({ ...base, cards: { ...base.cards, M1: 3, M2: 2 } }).join(), /More than 4 copies: Knight/));
 test("off-world cards fail for a world flag", () => assert.match(fails({ ...base, cards: { ...base.cards, K1: 1 } }).join(), /not Dragon World/));
 test("missing flag and buddy fail", () => assert.equal(fails({ ...base, flag: undefined, buddy: undefined }).length, 2));
-test("ownership is reported", () => assert.match(checkDeck(base, by, { D0: 4 }).at(-1)!.text, /not in your collection/));
 test("export then import round-trips", () => {
   const back = importDeck(exportDeck(base, by), by);
   assert.deepEqual(back, { flag: "F1", buddy: "B1", cards: base.cards });

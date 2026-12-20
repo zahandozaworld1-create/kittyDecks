@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import type { Card } from "@/lib/packs";
 import { checkDeck, exportDeck, groupDeck, type Deck } from "@/lib/deck";
 import { fromRow, useDecks, type Row } from "@/lib/decks";
-import { useCollection } from "@/lib/collection";
 import { supabase } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
 import { withArt } from "@/lib/printings";
@@ -19,7 +18,6 @@ export function DeckView({ cards }: { cards: Card[] }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [text, setText] = useState<string | null>(null);
   const { save } = useDecks();
-  const { col } = useCollection();
   const router = useRouter();
 
   useEffect(() => {
@@ -37,7 +35,7 @@ export function DeckView({ cards }: { cards: Card[] }) {
 
   const deck = loaded.deck;
   const { groups, total } = groupDeck(deck, byNumber);
-  const checks = checkDeck(deck, byNumber, col);
+  const checks = checkDeck(deck, byNumber);
   const flag = deck.flag ? byNumber.get(deck.flag) : undefined;
   const buddy = deck.buddy ? byNumber.get(deck.buddy) : undefined;
   const btn = "rounded-md border border-zinc-700 px-3 py-1.5 text-sm hover:border-zinc-500";
