@@ -60,6 +60,7 @@ export function Table({ cards }: { cards: Card[] }) {
   const [copied, setCopied] = useState(false);
   const ch = useRef<RealtimeChannel | null>(null);
   const mine = useRef<{ side: Side | null; turn: Turn | null }>({ side: null, turn: null });
+  const hitOut = useRef(false); // this player's attack is out: keep waiting until the defender has resolved it, counters or not
 
   const addLog = (t: string) => setLog((l) => [...l.slice(-199), t]);
   const send = (event: string, payload: object) => void ch.current?.send({ type: "broadcast", event, payload });
@@ -73,7 +74,7 @@ export function Table({ cards }: { cards: Card[] }) {
     if (text) { const t = `${me!.name} ${text}`; addLog(t); send("log", { text: t }); }
   };
   // The opponent's attack lands on this player's side.
-  const land = (h: Hit) => { const s = mine.current.side; setIncoming(null); if (s) { const r = resolveHit(s, h, infoOf); apply(r.next, r.text); } };
+  const land = (h: Hit) => { const s = mine.current.side; setIncoming(null); if (s) { const r = resolveHit(s, h, infoOf); apply(r.next, r.text); } send("resolved", {}); };
   useEffect(() => {
     if (!supabase || !code || !me) return;
     const c = supabase.channel(`kd-room-${code}`, { config: { presence: { key: me.id }, broadcast: { self: false } } });
@@ -91,14 +92,15 @@ export function Table({ cards }: { cards: Card[] }) {
       .on("broadcast", { event: "hello" }, sendMine)
       // The opponent acted: offer the answers this player has, or pass at once when there are none.
       .on("broadcast", { event: "chain" }, ({ payload }) => {
-        setWaiting(false);
+        if (!hitOut.current) setWaiting(false);
         const s = mine.current.side, t = mine.current.turn, p = payload as Chain;
         if (!s || !t) return;
         if (p.hit) setIncoming(p.hit);
         if (responses(everyAction(s, t, me.id, infoOf), p.attack).length) setPrompt(p);
         else { if (p.hit) land(p.hit); void c.send({ type: "broadcast", event: "pass", payload: {} }); }
       })
-      .on("broadcast", { event: "pass" }, () => setWaiting(false))
+      .on("broadcast", { event: "pass" }, () => { if (!hitOut.current) setWaiting(false); })
+      .on("broadcast", { event: "resolved" }, () => { hitOut.current = false; setWaiting(false); })
       .subscribe((status) => { if (status === "SUBSCRIBED") { void c.track({ name: me.name }); void c.send({ type: "broadcast", event: "hello", payload: {} }); sendMine(); } });
     ch.current = c;
     return () => { ch.current = null; void supabase!.removeChannel(c); };
@@ -115,7 +117,8 @@ export function Table({ cards }: { cards: Card[] }) {
   const standDraw = (s: Side, t: Turn) => { const st = standAll(s); apply({ ...(st.zones.deck.length ? draw(st) : st), used: { ...usedOf(st, t.n), drew: true } }, "stood their cards and drew"); };
 
   // An answer the opponent never gives (closed tab, old page) must not freeze the game.
-  useEffect(() => { if (!waiting) return; const t = setTimeout(() => setWaiting(false), 20000); return () => clearTimeout(t); }, [waiting]);
+  // An attack can go through several counters, so allow a minute.
+  useEffect(() => { if (!waiting) return; const t = setTimeout(() => { hitOut.current = false; setWaiting(false); }, 60000); return () => clearTimeout(t); }, [waiting]);
   // Auto phases: stand & draw at the start, and move on once the turn player has nothing left to play in this phase.
   const oppId = Object.keys(tables).find((id) => id !== me?.id);
   useEffect(() => {
@@ -219,6 +222,7 @@ export function Table({ cards }: { cards: Card[] }) {
     apply(a.next, a.text);
     if (a.attack && turn) setTurnTo({ ...turn, atk: turn.atk + 1 });
     setPick(null);
+    if (a.hit && oppHere) hitOut.current = true;
     if (prompt || !a.react) offer(a.text, !!a.attack, a.hit);
     setPrompt(null);
   };
@@ -271,7 +275,7 @@ export function Table({ cards }: { cards: Card[] }) {
           {waiting && (
             <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-sky-700/60 p-2 text-sm text-sky-300">
               Waiting for {opp?.name ?? "your opponent"} to respond…
-              <button className={btn} onClick={() => setWaiting(false)}>Don&apos;t wait</button>
+              <button className={btn} onClick={() => { hitOut.current = false; setWaiting(false); }}>Don&apos;t wait</button>
             </div>
           )}
           {prompt && (
@@ -287,7 +291,7 @@ export function Table({ cards }: { cards: Card[] }) {
             <div role="alertdialog" aria-label="Attack on you" className="fixed inset-x-2 bottom-2 z-30 flex flex-wrap items-center gap-2 rounded-lg border-2 border-rose-500 bg-rose-950 p-2 text-sm shadow-2xl lg:static lg:bg-rose-950/40 lg:shadow-none">
               <span>{incoming.name} ({incoming.power} power, {incoming.critical} critical) is attacking your {incoming.target === "fighter" ? "fighter" : `${LABEL[incoming.target]} monster`}.</span>
               <button className={`${btn} border-rose-400`} onClick={() => land(incoming)}>Resolve the attack</button>
-              <button className={btn} onClick={() => { setIncoming(null); apply(side, `nullified ${incoming.name}'s attack`); }}>It was nullified</button>
+              <button className={btn} onClick={() => { setIncoming(null); apply(side, `nullified ${incoming.name}'s attack`); send("resolved", {}); }}>It was nullified</button>
             </div>
           )}
           {fieldSize(side, infoOf) > 3 && <p role="alert" className="rounded border border-amber-500/60 p-2 text-sm text-amber-300">Your monsters add up to more than size 3: put monsters into the drop until they fit (pick one, then Destroyed → drop).</p>}
