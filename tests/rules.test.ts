@@ -61,14 +61,14 @@ test("items: one equipped; Equipment Change returns the old item to the hand onc
 
 test("attacks: attack phase only, item needs an empty center, first turn attacks once, Double Attack stands once", () => {
   const s = side({ center: ["M1"], item: ["I"] });
-  assert.ok(!labels(s, "center", 0, turn("main")).includes("Attack"));
-  assert.ok(labels(s, "center", 0, turn("attack")).includes("Attack"));
-  assert.ok(!labels(s, "item", 0, turn("attack")).includes("Attack"));
-  const once = act(s, "center", 0, turn("attack", "me", 1), "Attack").next;
-  assert.ok(!labels(once, "item", 0, turn("attack", "me", 1)).includes("Attack"));
+  assert.ok(!labels(s, "center", 0, turn("main")).includes("Attack fighter"));
+  assert.ok(labels(s, "center", 0, turn("attack")).includes("Attack fighter"));
+  assert.ok(!labels(s, "item", 0, turn("attack")).includes("Attack fighter"));
+  const once = act(s, "center", 0, turn("attack", "me", 1), "Attack fighter").next;
+  assert.ok(!labels(once, "item", 0, turn("attack", "me", 1)).includes("Attack fighter"));
   const stood = act(once, "center", 0, turn("attack", "me", 1), "Stand (Double Attack)").next;
   assert.equal(stood.zones.center[0].rest, false);
-  const again = act(stood, "center", 0, turn("attack", "me", 1), "Attack").next;
+  const again = act(stood, "center", 0, turn("attack", "me", 1), "Attack fighter").next;
   assert.ok(!labels(again, "center", 0, turn("attack", "me", 1)).some((l) => l.startsWith("Stand")));
 });
 
@@ -92,8 +92,27 @@ test("responses: Counter cards answer anything; Soulguard and Counterattack only
   const s = side({ hand: ["SC", "S"], left: ["M1", "x"] });
   const opp = turn("main", "opp");
   assert.deepEqual(responses(everyAction(s, opp, "me", info), false).map((a) => a.label), ["Cast"]);
-  assert.deepEqual(responses(everyAction(s, opp, "me", info), true).map((a) => a.label).sort(), ["Cast", "Soulguard"]);
+  assert.deepEqual(responses(everyAction(s, opp, "me", info), true).map((a) => a.label).sort(), ["Cast"]);
   assert.equal(responses(everyAction(side({ hand: ["S"] }), opp, "me", info), true).length, 0);
   assert.equal(canPlay(everyAction(side({ left: ["M1"] }), turn("main"), "me", info)), false, "only Destroyed is left");
   assert.equal(canPlay(everyAction(side({ left: ["M1"] }), turn("attack"), "me", info)), true, "it can attack");
+  assert.equal(canPlay(everyAction(side({ hand: ["SC"] }), turn("attack"), "me", info)), false, "a Counter card in hand doesn't hold up the phase");
+});
+
+test("attack targets and results: center guards the fighter, power vs defense, Soulguard, Penetrate", async () => {
+  const { resolveHit } = await import("../src/lib/rules.ts");
+  const INFO2: Record<string, Info> = { ...INFO, D: { name: "Wall", type: "Monster", size: 1, defense: 5000 }, G: { name: "Guard", type: "Monster", size: 1, defense: 3000, k: ["Soulguard"] } };
+  const info2 = (no: string) => INFO2[no];
+  const atk = (foe: Partial<Record<string, string[]>>) => actionsFor({ side: side({ center: ["M2"] }), zone: "center", i: 0, info: info2, turn: turn("attack"), me: "me", foe: side(foe).zones })
+    .map((a) => `${a.label}${a.why ? " (no)" : ""}`).filter((l) => l.startsWith("Attack"));
+  assert.deepEqual(atk({}), ["Attack fighter"]);
+  assert.deepEqual(atk({ center: ["D"], left: ["G"] }), ["Attack Left: Guard", "Attack Center: Wall", "Attack fighter (no)"]);
+  const hit = { name: "Two", power: 5000, critical: 2 };
+  assert.equal(resolveHit(side({}), { ...hit, target: "fighter" }, info2).next.life, 8);
+  assert.equal(resolveHit(side({ center: ["D"] }), { ...hit, target: "center" }, info2).next.zones.center.length, 0, "5000 power destroys 5000 defense");
+  assert.equal(resolveHit(side({ center: ["D"] }), { ...hit, power: 4000, target: "center" }, info2).next.zones.center.length, 1);
+  const sg = resolveHit(side({ left: ["G", "x"] }), { ...hit, target: "left" }, info2).next;
+  assert.deepEqual([sg.zones.left.length, sg.zones.drop.length], [1, 1], "Soulguard drops a soul instead");
+  const pen = resolveHit(side({ center: ["D"] }), { ...hit, target: "center", penetrate: true }, info2).next;
+  assert.deepEqual([pen.zones.center.length, pen.life], [0, 8]);
 });

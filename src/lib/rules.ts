@@ -15,8 +15,11 @@ export type Info = {
 export type Used = { n: number; drew?: boolean; charged?: boolean; eqc?: boolean; attacks: number; restood: Record<number, number> };
 // counter: usable at counter timing, so it can answer the opponent; react: an answer to being attacked or destroyed, never a play of its own.
 type Flags = { attack?: boolean; counter?: boolean; react?: boolean };
-export type Action = Flags & { label: string; text: string; next: Side; why?: string };
-type Ctx = { side: Side; zone: Zone; i: number; info: (no: string) => Info; turn: Turn | null; me: string };
+// An attack on its way to the defender, whose own browser resolves it on their side.
+export type Hit = { target: "fighter" | "left" | "center" | "right"; name: string; power: number; critical: number; penetrate?: boolean };
+export type Action = Flags & { label: string; text: string; next: Side; why?: string; hit?: Hit };
+// foe: the opponent's visible field, for picking an attack target.
+type Ctx = { side: Side; zone: Zone; i: number; info: (no: string) => Info; turn: Turn | null; me: string; foe?: Partial<Record<Zone, Inst[]>> };
 
 const AREAS = ["left", "center", "right"] as const;
 const LANE: Record<string, string> = { left: "Left", center: "Center", right: "Right", item: "Item" };
@@ -58,7 +61,7 @@ function place(s: Side, zone: Zone, i: number, area: Zone, info: Ctx["info"], ol
   return { ...cleared, zones: { ...cleared.zones, [area]: [{ ...card, rest: false }] } };
 }
 
-export function actionsFor({ side, zone, i, info, turn, me }: Ctx): Action[] {
+export function actionsFor({ side, zone, i, info, turn, me, foe = {} }: Ctx): Action[] {
   const card: Inst | undefined = side.zones[zone][i];
   if (!card || !turn) return [];
   const x = info(card.no);
@@ -68,7 +71,7 @@ export function actionsFor({ side, zone, i, info, turn, me }: Ctx): Action[] {
   const main = mine && turn.phase === "main";
   const final = mine && turn.phase === "final";
   const out: Action[] = [];
-  const add = (label: string, text: string, next: Side | null, why?: string, f: Flags = {}) =>
+  const add = (label: string, text: string, next: Side | null, why?: string, f: Flags & { hit?: Hit } = {}) =>
     out.push({ label, text, next: next ?? side, why: next ? why : why ?? "Not enough gauge", ...f });
 
   // Calls a monster from `zone` to each monster area, paying its call cost.
@@ -134,8 +137,12 @@ export function actionsFor({ side, zone, i, info, turn, me }: Ctx): Action[] {
         : n === 1 && u.attacks >= 1 ? "The first player attacks only once on the first turn" : undefined;
       const rested = { ...side, zones: { ...side.zones, [area]: side.zones[area].map((c, k) => (k ? c : { ...c, rest: true })) } };
       const stats = [x.power !== undefined && `${x.power} power`, x.critical !== undefined && `${x.critical} critical`].filter(Boolean).join(", ");
-      add("Attack", `attacked with ${x.name}${stats ? ` (${stats})` : ""}${has(x, "Penetrate") ? " [Penetrate]" : ""}`,
-        withUsed(rested, n, { attacks: u.attacks + 1 }), why, { attack: true });
+      const with_ = `with ${x.name}${stats ? ` (${stats})` : ""}${has(x, "Penetrate") ? " [Penetrate]" : ""}`;
+      const next = withUsed(rested, n, { attacks: u.attacks + 1 });
+      const hit = (target: Hit["target"]): Hit => ({ target, name: x.name, power: x.power ?? 0, critical: x.critical ?? 0, penetrate: has(x, "Penetrate") || undefined });
+      // A monster in the opponent's center guards the fighter.
+      for (const a of AREAS) if (foe[a]?.length) add(`Attack ${LANE[a]}: ${info(foe[a]![0].no).name}`, `attacked ${info(foe[a]![0].no).name} in the ${LANE[a]} ${with_}`, next, why, { attack: true, hit: hit(a) });
+      add("Attack fighter", `attacked the fighter ${with_}`, next, why ?? (foe.center?.length ? "A monster in the opponent's center guards the fighter" : undefined), { attack: true, hit: hit("fighter") });
     }
     if (mine && turn.phase === "attack" && card.rest && extra && (u.restood[card.id] ?? 0) < extra[1])
       add(`Stand (${extra[0]})`, `stood ${x.name} with ${extra[0]}`, withUsed({ ...side, zones: { ...side.zones, [area]: side.zones[area].map((c, k) => (k ? c : { ...c, rest: false })) } }, n,
@@ -168,12 +175,31 @@ export function actionsFor({ side, zone, i, info, turn, me }: Ctx): Action[] {
 
 export type Found = Action & { zone: Zone; i: number };
 // Every action the player could take right now, across all their cards.
-export function everyAction(side: Side, turn: Turn | null, me: string, info: Ctx["info"]): Found[] {
+export function everyAction(side: Side, turn: Turn | null, me: string, info: Ctx["info"], foe?: Ctx["foe"]): Found[] {
   const zones: Zone[] = ["hand", ...SLOTS, "set", "drop"];
-  return zones.flatMap((zone) => side.zones[zone].flatMap((_, i) => actionsFor({ side, zone, i, info, turn, me }).map((a) => ({ ...a, zone, i }))));
+  return zones.flatMap((zone) => side.zones[zone].flatMap((_, i) => actionsFor({ side, zone, i, info, turn, me, foe }).map((a) => ({ ...a, zone, i }))));
 }
 // Something the turn player can still do on their own, so their phase should not move on by itself.
-export const canPlay = (all: Action[]) => all.some((a) => !a.why && !a.react);
+// Counter-timing plays don't count: they stay usable in later phases (and on the opponent's turn), so they must not hold up the turn.
+export const canPlay = (all: Action[]) => all.some((a) => !a.why && !a.react && !a.counter);
 // Answers to what the opponent just did. Being attacked also opens the react abilities (Counterattack, Soulguard).
+// Soulguard is left out: resolveHit uses it by itself.
 export const responses = (all: Found[], attacked: boolean) =>
-  all.filter((a) => !a.why && (a.counter || (attacked && a.react && !a.label.startsWith("Destroyed"))));
+  all.filter((a) => !a.why && (a.counter || (attacked && a.react && !a.label.startsWith("Destroyed") && a.label !== "Soulguard")));
+
+// The defender's side after an attack lands: a monster with defense <= power is destroyed (Soulguard keeps it by dropping a soul),
+// the fighter takes damage equal to critical, and Penetrate deals damage when it destroys the center.
+export function resolveHit(s: Side, h: Hit, info: Ctx["info"]): { next: Side; text: string } {
+  if (h.target === "fighter") return { next: { ...s, life: s.life - h.critical }, text: `took ${h.critical} damage from ${h.name}` };
+  const top = s.zones[h.target][0];
+  if (!top) return { next: s, text: `had no monster left in the ${LANE[h.target]}, so ${h.name}'s attack missed` };
+  const x = info(top.no);
+  if ((x.defense ?? 0) > h.power) return { next: s, text: `kept ${x.name} (${x.defense} defense) against ${h.name} (${h.power} power)` };
+  const soul = s.zones[h.target].length - 1;
+  let next = has(x, "Soulguard") && soul > 0 ? move(s, h.target, soul, "drop") : clearArea(s, h.target, info);
+  let text = soul > 0 && has(x, "Soulguard") ? `kept ${x.name} with Soulguard (1 soul to the drop)` : `lost ${x.name} to ${h.name}${x.lifelink ? ` [Lifelink ${x.lifelink}]` : ""}`;
+  if (h.penetrate && h.target === "center") { next = { ...next, life: next.life - h.critical }; text += `, and took ${h.critical} damage [Penetrate]`; }
+  return { next, text };
+}
+// Win and loss: no life left, or no cards left in the deck.
+export const lost = (p: { life: number; deck: number }) => p.life <= 0 || p.deck <= 0;

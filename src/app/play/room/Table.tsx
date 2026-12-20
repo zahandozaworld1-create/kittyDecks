@@ -12,7 +12,7 @@ import { CardFrame } from "@/components/CardFrame";
 import { CardText } from "@/components/CardText";
 import { withArt } from "@/lib/printings";
 import { LABEL, SLOTS, describe, draw, move, mulligan, newSide, publicSide, shuffleDeck, standAll, toggleRest, type Inst, type PublicSide, type Side, type Zone } from "@/lib/game";
-import { PHASES, actionsFor, canPlay, everyAction, fieldSize, responses, usedOf, type Action, type Info, type Phase, type Turn } from "@/lib/rules";
+import { PHASES, actionsFor, canPlay, everyAction, fieldSize, lost, resolveHit, responses, usedOf, type Action, type Hit, type Info, type Phase, type Turn } from "@/lib/rules";
 import meta from "@/data/meta.json";
 import { useMe } from "../me";
 
@@ -29,7 +29,7 @@ const btn = "rounded-md border border-zinc-700 px-2 py-1 text-xs hover:border-zi
 
 type Pick = { zone: Zone; i: number };
 // Something the opponent just did that this player may answer.
-type Chain = { by: string; text: string; attack: boolean };
+type Chain = { by: string; text: string; attack: boolean; hit?: Hit };
 type View = { who: "me" | "opp"; zone: Zone; id?: string } | null;
 
 export function Table({ cards }: { cards: Card[] }) {
@@ -55,6 +55,7 @@ export function Table({ cards }: { cards: Card[] }) {
   const [prompt, setPrompt] = useState<Chain | null>(null); // the opponent acted and this player can answer
   const [auto, setAuto] = useState(true);
   const [view, setView] = useState<View>(null);
+  const [incoming, setIncoming] = useState<Hit | null>(null); // an attack on this player, applied here once they've answered
   const [chat, setChat] = useState("");
   const [copied, setCopied] = useState(false);
   const ch = useRef<RealtimeChannel | null>(null);
@@ -63,6 +64,16 @@ export function Table({ cards }: { cards: Card[] }) {
   const addLog = (t: string) => setLog((l) => [...l.slice(-199), t]);
   const send = (event: string, payload: object) => void ch.current?.send({ type: "broadcast", event, payload });
 
+  // shortcut: each player's own browser holds their cards and tells the other what it shows, so a player could cheat; fine for friendly play, move to a server before ranked play.
+  const apply = (next: Side, text?: string) => {
+    setSide(next);
+    mine.current.side = next;
+    try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { /* storage full */ }
+    send("state", publicSide(next, me!.id, me!.name));
+    if (text) { const t = `${me!.name} ${text}`; addLog(t); send("log", { text: t }); }
+  };
+  // The opponent's attack lands on this player's side.
+  const land = (h: Hit) => { const s = mine.current.side; setIncoming(null); if (s) { const r = resolveHit(s, h, infoOf); apply(r.next, r.text); } };
   useEffect(() => {
     if (!supabase || !code || !me) return;
     const c = supabase.channel(`kd-room-${code}`, { config: { presence: { key: me.id }, broadcast: { self: false } } });
@@ -83,8 +94,9 @@ export function Table({ cards }: { cards: Card[] }) {
         setWaiting(false);
         const s = mine.current.side, t = mine.current.turn, p = payload as Chain;
         if (!s || !t) return;
+        if (p.hit) setIncoming(p.hit);
         if (responses(everyAction(s, t, me.id, infoOf), p.attack).length) setPrompt(p);
-        else void c.send({ type: "broadcast", event: "pass", payload: {} });
+        else { if (p.hit) land(p.hit); void c.send({ type: "broadcast", event: "pass", payload: {} }); }
       })
       .on("broadcast", { event: "pass" }, () => setWaiting(false))
       .subscribe((status) => { if (status === "SUBSCRIBED") { void c.track({ name: me.name }); void c.send({ type: "broadcast", event: "hello", payload: {} }); sendMine(); } });
@@ -92,20 +104,12 @@ export function Table({ cards }: { cards: Card[] }) {
     return () => { ch.current = null; void supabase!.removeChannel(c); };
   }, [code, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // shortcut: each player's own browser holds their cards and tells the other what it shows, so a player could cheat; fine for friendly play, move to a server before ranked play.
-  const apply = (next: Side, text?: string) => {
-    setSide(next);
-    mine.current.side = next;
-    try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { /* storage full */ }
-    send("state", publicSide(next, me!.id, me!.name));
-    if (text) { const t = `${me!.name} ${text}`; addLog(t); send("log", { text: t }); }
-  };
   const setTurnTo = (t: Turn, text?: string) => {
     mine.current.turn = t; setTurn(t); send("turn", t);
     if (text) { const line = `${me!.name} ${text}`; addLog(line); send("log", { text: line }); }
   };
   // Tells the opponent what happened so they get a chance to answer; play waits until they answer or pass.
-  const offer = (text: string, attack = false) => { if (!oppHere) return; send("chain", { by: me!.name, text, attack }); setWaiting(true); };
+  const offer = (text: string, attack = false, hit?: Hit) => { if (!oppHere) return; send("chain", { by: me!.name, text, attack, hit }); setWaiting(true); };
   const goPhase = (t: Turn, phase: Phase) => { setTurnTo({ ...t, phase, atk: 0 }, `moved to the ${PHASE[phase]}`); if (phase === "attack") offer(`moved to the ${PHASE[phase]}`); };
   const endTurn = (t: Turn, oppId: string) => setTurnTo({ id: oppId, phase: "start", n: t.n + 1, atk: 0 }, "ended their turn");
   const standDraw = (s: Side, t: Turn) => { const st = standAll(s); apply({ ...(st.zones.deck.length ? draw(st) : st), used: { ...usedOf(st, t.n), drew: true } }, "stood their cards and drew"); };
@@ -116,7 +120,8 @@ export function Table({ cards }: { cards: Card[] }) {
   const oppId = Object.keys(tables).find((id) => id !== me?.id);
   useEffect(() => {
     if (!auto || !side || !turn || !me || turn.id !== me.id || waiting || prompt || !oppId) return;
-    const all = everyAction(side, turn, me.id, infoOf);
+    if (lost(publicSide(side, me.id, me.name)) || (tables[oppId] && lost(tables[oppId]))) return; // game over
+    const all = everyAction(side, turn, me.id, infoOf, tables[oppId]?.zones);
     const next = PHASES[PHASES.indexOf(turn.phase) + 1];
     const go = turn.phase === "start" && !usedOf(side, turn.n).drew ? () => standDraw(side, turn)
       : canPlay(all) ? null : next ? () => goPhase(turn, next) : () => endTurn(turn, oppId);
@@ -206,20 +211,21 @@ export function Table({ cards }: { cards: Card[] }) {
   const mePub = publicSide(side, me.id, me.name);
   const myTurn = turn?.id === me.id;
   const used = turn && usedOf(side, turn.n);
-  const all = pick && turn ? actionsFor({ side, zone: pick.zone, i: pick.i, info: infoOf, turn, me: me.id }).map((a) => ({ ...a, ...pick })) : [];
+  const all = pick && turn ? actionsFor({ side, zone: pick.zone, i: pick.i, info: infoOf, turn, me: me.id, foe: opp?.zones }).map((a) => ({ ...a, ...pick })) : [];
   // While answering the opponent, only counter-timing actions count.
   const rules = prompt ? responses(all, prompt.attack) : all;
-  const answers = prompt && turn ? responses(everyAction(side, turn, me.id, infoOf), prompt.attack) : [];
+  const answers = prompt && turn ? responses(everyAction(side, turn, me.id, infoOf, opp?.zones), prompt.attack) : [];
   const act = (a: Action) => {
     apply(a.next, a.text);
     if (a.attack && turn) setTurnTo({ ...turn, atk: turn.atk + 1 });
     setPick(null);
-    if (prompt || !a.react) offer(a.text, !!a.attack);
+    if (prompt || !a.react) offer(a.text, !!a.attack, a.hit);
     setPrompt(null);
   };
   const nextPhase = turn && PHASES[PHASES.indexOf(turn.phase) + 1];
   const z = side.zones;
   // Mulligan is allowed once, before the player has done anything with their opening cards.
+  const over = lost(mePub) ? "lose" : opp && lost(opp) ? "win" : null;
   const fresh = !side.mulled && z.hand.length === 6 && z.gauge.length === 2 && !z.drop.length && FIELD.every((f) => !z[f].length);
 
   return (
@@ -235,6 +241,12 @@ export function Table({ cards }: { cards: Card[] }) {
         </div>
       </div>
 
+      {over && (
+        <div role="status" className={`rounded-lg border-2 p-3 text-center ${over === "win" ? "border-amber-400 bg-amber-400/10" : "border-rose-500 bg-rose-500/10"}`}>
+          <div className="text-2xl font-black">{over === "win" ? "You win!" : `${opp?.name ?? "Your opponent"} wins`}</div>
+          <div className="text-sm text-zinc-400">{over === "win" ? (opp && opp.life <= 0 ? `${opp.name} has no life left.` : `${opp?.name} has no cards left in their deck.`) : side.life <= 0 ? "You have no life left." : "You have no cards left in your deck."}</div>
+        </div>
+      )}
       <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="space-y-3">
           {opp ? <Board p={opp} cardOf={cardOf} onZone={(z) => setView({ who: "opp", zone: z })} />
@@ -263,12 +275,19 @@ export function Table({ cards }: { cards: Card[] }) {
             </div>
           )}
           {prompt && (
-            <div role="alertdialog" aria-label="Respond" className="space-y-2 rounded-lg border-2 border-sky-400 bg-sky-950/40 p-2 text-sm">
+            <div role="alertdialog" aria-label="Respond" className="fixed inset-x-2 bottom-2 z-30 space-y-2 rounded-lg border-2 border-sky-400 bg-sky-950 p-2 text-sm shadow-2xl lg:static lg:bg-sky-950/40 lg:shadow-none">
               <div><span className="font-semibold">{prompt.by}</span> {prompt.text}. <span className="text-sky-300">You can respond:</span></div>
               <div className="flex flex-wrap gap-1">
                 {answers.map((a) => <button key={`${a.zone}-${a.i}-${a.label}`} className={`${btn} border-sky-500`} onClick={() => act(a)}>{nameOf(side.zones[a.zone][a.i].no)}: {a.label}</button>)}
-                <button className={`${btn} border-zinc-500`} onClick={() => { send("pass", {}); setPrompt(null); }}>Pass</button>
+                <button className={`${btn} border-zinc-500`} onClick={() => { send("pass", {}); setPrompt(null); if (incoming) land(incoming); }}>Pass</button>
               </div>
+            </div>
+          )}
+          {incoming && !prompt && (
+            <div role="alertdialog" aria-label="Attack on you" className="fixed inset-x-2 bottom-2 z-30 flex flex-wrap items-center gap-2 rounded-lg border-2 border-rose-500 bg-rose-950 p-2 text-sm shadow-2xl lg:static lg:bg-rose-950/40 lg:shadow-none">
+              <span>{incoming.name} ({incoming.power} power, {incoming.critical} critical) is attacking your {incoming.target === "fighter" ? "fighter" : `${LABEL[incoming.target]} monster`}.</span>
+              <button className={`${btn} border-rose-400`} onClick={() => land(incoming)}>Resolve the attack</button>
+              <button className={btn} onClick={() => { setIncoming(null); apply(side, `nullified ${incoming.name}'s attack`); }}>It was nullified</button>
             </div>
           )}
           {fieldSize(side, infoOf) > 3 && <p role="alert" className="rounded border border-amber-500/60 p-2 text-sm text-amber-300">Your monsters add up to more than size 3: put monsters into the drop until they fit (pick one, then Destroyed → drop).</p>}
@@ -358,7 +377,7 @@ function Board({ p, mine, cardOf, onCard, onZone, extra }: {
     <section aria-label={mine ? "Your table" : `${p.name}'s table`} className={`space-y-2 rounded-lg border p-2 ${mine ? "border-zinc-700" : "border-zinc-800 bg-zinc-950"}`}>
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-semibold text-white">{mine ? "You" : p.name}</span>
-        <span className="rounded bg-rose-500/20 px-2 py-0.5 font-bold text-rose-300">Life {p.life}</span>
+        <span className="rounded bg-rose-500/20 px-2 py-0.5 font-bold text-rose-300">Life {Math.max(0, p.life)}</span>
         {extra}
         {counter("Hand", p.hand)}
         {counter("Deck", p.deck, mine ? "deck" : undefined)}
