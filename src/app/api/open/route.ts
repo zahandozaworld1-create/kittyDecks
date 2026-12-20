@@ -1,5 +1,5 @@
 import { setById, cardsOf } from "@/lib/data";
-import { openBox, seeded } from "@/lib/packs";
+import { openBox, pulledKeys, seeded } from "@/lib/packs";
 import { admin, fail, userOf } from "@/lib/server";
 
 // Opens one box for the signed-in player: rolled here, saved here, so pulls can't be faked from the browser.
@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (!allowed) return fail(429, "Slow down: one box every 2 seconds.");
 
   const box = openBox(cardsOf(set.id), set.kind, seeded(crypto.getRandomValues(new Uint32Array(1))[0]));
-  const { error } = await admin.rpc("add_cards", { p_user: user.id, p_numbers: box.flat().map((c) => c.number) });
+  const { error } = await admin.rpc("add_cards", { p_user: user.id, p_numbers: pulledKeys(box.flat()) });
   if (error) return fail(500, "Couldn't save your pulls. Nothing was added; try again.");
   return Response.json({ box });
 }

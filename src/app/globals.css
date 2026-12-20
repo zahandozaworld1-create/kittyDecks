@@ -16,3 +16,36 @@ body { background: var(--background); color: var(--foreground); font-family: var
 @keyframes kd-flip { from { transform: rotateY(90deg); opacity: 0; } to { transform: rotateY(0); opacity: 1; } }
 .kd-flip { animation: kd-flip 0.35s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .kd-flip { animation: none; } }
+
+/* Motion and hover polish. Everything here is skipped for reduced motion at the end. */
+.kd-nav { position: relative; transition: color .2s; }
+.kd-nav::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; border-radius: 2px; background: #fcd34d;
+  transform: scaleX(0); transform-origin: left; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.kd-nav:hover::after, .kd-nav[aria-current="page"]::after { transform: scaleX(1); }
+.kd-logo { display: inline-block; transition: transform .3s cubic-bezier(.2,.8,.2,1), text-shadow .3s; }
+.kd-logo:hover { transform: rotate(-4deg) scale(1.06); text-shadow: 0 0 18px #fcd34d88; }
+/* Buttons and links that look like buttons lift on hover and press in on click. */
+main button:not(:disabled), main a.rounded-lg, main a.rounded-md, .kd-btn { transition: transform .15s ease, border-color .2s, background-color .2s, box-shadow .2s; }
+main button:not(:disabled):hover, main a.rounded-lg:hover, main a.rounded-md:hover, .kd-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px -8px #000; }
+main button:not(:disabled):active, main a.rounded-lg:active, .kd-btn:active { transform: translateY(1px) scale(.98); }
+/* Cards rise on hover. */
+.kd-card { transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+.kd-card:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 14px 30px -12px #000c; z-index: 1; }
+/* Dialogs pop in. */
+@keyframes kd-pop { from { transform: scale(.94) translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+dialog[open].kd-pop, dialog[open] { animation: kd-pop .25s cubic-bezier(.2,.8,.2,1); }
+dialog::backdrop { animation: kd-fade .25s ease; }
+@keyframes kd-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+/* Foil sheen sweeping across a sealed pack. */
+@keyframes kd-foil { from { background-position: -150% 0; } to { background-position: 250% 0; } }
+.kd-foil { background: linear-gradient(110deg, transparent 35%, #ffffff55 45%, #fcd34d44 50%, transparent 60%) no-repeat; background-size: 60% 100%; animation: kd-foil 2.8s ease-in-out infinite; mix-blend-mode: screen; }
+/* Set logos drifting across the home page; pauses on hover. */
+@keyframes kd-marquee { to { transform: translateX(-50%); } }
+.kd-marquee-track { animation: kd-marquee 60s linear infinite; }
+.kd-marquee:hover .kd-marquee-track { animation-play-state: paused; }
+.kd-marquee { mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+@keyframes kd-rise { from { transform: translateY(16px) scale(.96); opacity: 0; } }
+.kd-rise { animation: kd-rise .7s cubic-bezier(.2,.8,.2,1) both; }

@@ -1,6 +1,9 @@
 // Pack and box generation. Pure functions: pass in the set's cards and a random source.
 export type Card = { set: string; number: string; name: string; type: string; world: string; rarity: string; alt?: string[]; wiki: string; img?: string; spImg?: string };
 export type Pulled = Card & { foil?: boolean; sp?: boolean };
+// Collection keys for pulled cards: the card number, plus "<number>#SP" for an SP pull, which unlocks its SP art.
+export const SP_KEY = (no: string) => `${no}#SP`;
+export const pulledKeys = (cards: Pulled[]) => cards.flatMap((c) => (c.sp ? [c.number, SP_KEY(c.number)] : [c.number]));
 export type Kind =
   | "booster-early" | "booster" | "booster-hundred" | "booster-secret" | "compilation" | "climax"
   | "extra-early" | "extra" | "character" | "ultimate";

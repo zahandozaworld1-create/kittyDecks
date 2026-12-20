@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Account from "@/components/Account";
+import { NavLink, SmoothScroll } from "@/components/Motion";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -18,11 +19,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <header className="border-b border-zinc-800 bg-zinc-950/80">
+        <SmoothScroll />
+        <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur">
           <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3">
-            <Link href="/" className="text-lg font-bold text-amber-300">KittyDecks</Link>
+            <Link href="/" className="kd-logo text-lg font-bold text-amber-300">KittyDecks</Link>
             {NAV.map(([href, label]) => (
-              <Link key={href} href={href} className="text-sm text-zinc-300 hover:text-white">{label}</Link>
+              <NavLink key={href} href={href}>{label}</NavLink>
             ))}
             <Account />
           </nav>

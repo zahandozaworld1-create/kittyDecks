@@ -2,6 +2,7 @@ import setsJson from "@/data/sets.json";
 import cardsJson from "@/data/cards.json";
 import startersJson from "@/data/starters.json";
 import imagesJson from "@/data/images.json";
+import bannersJson from "@/data/banners.json";
 import type { Card, Kind } from "@/lib/packs";
 
 export type SetInfo = { id: string; code: string; name: string; kind: Kind; lang: "EN" | "JP"; wiki: string; cardCount: number };
@@ -29,3 +30,6 @@ export const SERIES: { name: string; test: (s: SetInfo) => boolean }[] = [
   { name: "Ace", test: (s) => s.code.startsWith("S-") && !s.code.startsWith("S-UB-C") },
   { name: "Crossover", test: (s) => s.code.startsWith("S-UB-C") },
 ];
+
+// Each set's banner: its logo on the Buddyfight Wiki (see scripts/build-banners.mjs), linked unchanged.
+export const bannerOf = (id: string) => (bannersJson as Record<string, { url: string; w: number; h: number }>)[id];

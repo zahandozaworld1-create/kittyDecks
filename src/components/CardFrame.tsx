@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { CardText } from "@/components/CardText";
+import GlareHover from "@/components/bits/GlareHover";
 import type { Pulled } from "@/lib/packs";
 import { worldColor } from "@/lib/worlds";
 
@@ -20,8 +21,10 @@ export function CardFrame({ card, count, onClick, label, noInfo }: { card: Pulle
   const pic = src && !broken;
   const body = pic ? (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element -- the original file, unchanged: no Next image resizing */}
-      <img src={src} alt={card.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-full w-full object-contain" />
+      <GlareHover width="100%" height="100%" borderRadius="inherit" glareOpacity={shiny ? 0.55 : 0.3} glareSize={shiny ? 45 : 30} variant={shiny ? "twin" : "streak"}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- the original file, unchanged: no Next image resizing */}
+        <img src={src} alt={card.name} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="h-full w-full object-contain" />
+      </GlareHover>
       {(card.sp || card.foil) && <span className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[10px] font-bold text-amber-300">{card.sp ? "SP" : "Foil"}</span>}
       {count ? <span className="absolute right-1 top-1/2 rounded-full bg-black/70 px-1.5 text-[11px] font-bold text-white">×{count}</span> : null}
     </>
@@ -42,7 +45,7 @@ export function CardFrame({ card, count, onClick, label, noInfo }: { card: Pulle
     </>
   );
   return (
-    <div className="relative">
+    <div className="kd-card relative">
       <button type="button" onClick={onClick ?? (() => setOpen(true))} aria-label={label ?? (onClick ? card.name : `${card.name}: details`)} className={cls} style={{ borderColor: color }}>{body}</button>
       {onClick && !noInfo && (
         <button type="button" onClick={() => setOpen(true)} aria-label={`${card.name}: details`}

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // React Bits components, copied as published (see src/components/bits/LICENSE.md).
+    "src/components/bits/**",
   ]),
 ]);
 

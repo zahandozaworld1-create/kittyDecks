@@ -1,13 +1,15 @@
 "use client";
 import { useState } from "react";
-import { openBox, type Card, type Kind, type Pulled } from "@/lib/packs";
+import { openBox, pulledKeys, type Card, type Kind, type Pulled } from "@/lib/packs";
 import { openBoxOnServer, useCollection } from "@/lib/collection";
 import { useUser } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
+import { worldColor } from "@/lib/worlds";
+import { PackOpening } from "./PackOpening";
 
 const ORDER = ["SECRET", "BR", "SP", "AR", "ER", "SR", "PR", "PREMIUM RARE", "INFINITE RARE", "CR", "FR", "RRR", "RR", "R", "U", "C"];
 
-export function BoxOpener({ setId, cards, kind }: { setId: string; cards: Card[]; kind: Kind }) {
+export function BoxOpener({ setId, cards, kind, banner, code, name }: { setId: string; cards: Card[]; kind: Kind; banner?: string; code: string; name: string }) {
   const { add } = useCollection();
   const user = useUser();
   const [box, setBox] = useState<Pulled[][] | null>(null);
@@ -27,7 +29,7 @@ export function BoxOpener({ setId, cards, kind }: { setId: string; cards: Card[]
   const openNext = (n: number) => {
     if (!box) return;
     const upto = Math.min(box.length, shown + n);
-    if (!user) add(box.slice(shown, upto).flat().map((c) => c.number));
+    if (!user) add(pulledKeys(box.slice(shown, upto).flat()));
     setShown(upto);
   };
 
@@ -42,7 +44,7 @@ export function BoxOpener({ setId, cards, kind }: { setId: string; cards: Card[]
         </button>
         {box && shown < box.length && (
           <>
-            <button onClick={() => openNext(1)} className="rounded-lg border border-zinc-700 px-3 py-2 hover:border-zinc-500">Open next pack</button>
+            <button onClick={() => openNext(1)} className="rounded-lg border border-zinc-700 px-3 py-2 hover:border-zinc-500">Skip animation</button>
             <button onClick={() => openNext(box.length)} className="rounded-lg border border-zinc-700 px-3 py-2 hover:border-zinc-500">Open all</button>
           </>
         )}
@@ -50,6 +52,9 @@ export function BoxOpener({ setId, cards, kind }: { setId: string; cards: Card[]
       </div>
       {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
       {!user && !box && <p className="text-sm text-zinc-500">Not signed in: pulls are kept in this browser only and don&apos;t carry over when you sign in.</p>}
+      {box && shown < box.length && (
+        <PackOpening key={shown} pack={box[shown]} banner={banner} code={code} name={name} color={worldColor(box[shown][0]?.world ?? "")} onDone={() => openNext(1)} />
+      )}
       {summary.length > 0 && (
         <p className="text-sm text-zinc-300" aria-live="polite">
           Pulled: {summary.map(([r, n]) => `${n} ${r}`).join(", ")}

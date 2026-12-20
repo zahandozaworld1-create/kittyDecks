@@ -41,3 +41,9 @@ for (const [kind, id] of Object.entries(sample) as [Kind, string][]) {
     assert.ok(chaseHits / N > expected - 0.02, `${kind}: SP/BR boxes ${chaseHits / N} < ${expected}`);
   });
 }
+
+test("an SP pull also records an SP key, which unlocks its SP art", async () => {
+  const { pulledKeys } = await import("../src/lib/packs.ts");
+  const c = { set: "BT01", number: "BT01/0001", name: "A", type: "Monster", world: "", rarity: "RRR", wiki: "" };
+  assert.deepEqual(pulledKeys([c, { ...c, sp: true }]), ["BT01/0001", "BT01/0001", "BT01/0001#SP"]);
+});

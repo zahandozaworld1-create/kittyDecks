@@ -32,7 +32,7 @@ export function CardBrowser({ cards, sets, ownedOnly = false }: { cards: Card[];
   }, [cards, col, ownedOnly, q, set, type, rarity, world]);
 
   const sel = "rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-sm";
-  const owned = Object.values(col).reduce((a, b) => a + b, 0);
+  const owned = Object.entries(col).reduce((a, [k, n]) => (k.includes("#") ? a : a + n), 0); // "#SP" keys only unlock art
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">

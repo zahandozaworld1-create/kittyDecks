@@ -8,7 +8,7 @@ import { useAccount } from "@/lib/supabase";
 import { useDecks } from "@/lib/decks";
 import { useCollection } from "@/lib/collection";
 import { CardFrame } from "@/components/CardFrame";
-import { ArtPicker } from "@/components/ArtPicker";
+import { ArtPicker, artOptions } from "@/components/ArtPicker";
 import { withArt } from "@/lib/printings";
 
 const SHOW = 60;
@@ -168,7 +168,7 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
           </div>
         </aside>
       </div>
-      {artFor && <ArtPicker card={artFor} chosen={deck.art?.[artFor.number]} onClose={() => setArtFor(null)}
+      {artFor && <ArtPicker card={artFor} options={artOptions(artFor, cards, col)} chosen={deck.art?.[artFor.number]} onClose={() => setArtFor(null)}
         onPick={(url) => update((d) => { const art = { ...d.art }; if (url) art[artFor.number] = url; else delete art[artFor.number]; return { ...d, art }; })} />}
     </div>
   );
