@@ -175,3 +175,10 @@ export function boxStats(cards: Card[], kind: Kind, boxes = 2000, rnd = seeded(1
     .sort((a, b) => a.chance - b.chance || RARITY_ORDER.indexOf(a.card.rarity) - RARITY_ORDER.indexOf(b.card.rarity)).slice(0, 10);
   return { boxes, rows, secretPacks: secretPacks / boxes, chase };
 }
+
+// How much of a set a collection holds: distinct cards owned, and SP arts owned where the set has them.
+export function setProgress(cards: Card[], col: Record<string, number>) {
+  const nos = [...new Set(cards.map((c) => c.number))];
+  const sps = [...new Set(cards.filter((c) => c.rarity === "SP" || c.spImg).map((c) => c.number))];
+  return { have: nos.filter((n) => col[n]).length, total: nos.length, spHave: sps.filter((n) => col[SP_KEY(n)]).length, spTotal: sps.length };
+}

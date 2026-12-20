@@ -73,3 +73,9 @@ test("pull rates: a guaranteed Secret Pack shows in every box, and chase cards a
   assert.ok(st.chase.every((x, i) => i === 0 || st.chase[i - 1].chance <= x.chance));
   assert.ok(st.chase.every((x) => x.sp || ["SP", "BR", "SECRET", "AR", "RRR"].includes(x.card.rarity)), st.chase.map((x) => x.card.rarity).join());
 });
+
+test("set progress counts distinct cards and SP arts", async () => {
+  const { setProgress, SP_KEY } = await import("../src/lib/packs.ts");
+  const set = [{ number: "A1", rarity: "C" }, { number: "A1", rarity: "C" }, { number: "A2", rarity: "R", spImg: "x" }] as unknown as Card[];
+  assert.deepEqual(setProgress(set, { A1: 3, [SP_KEY("A2")]: 1 }), { have: 1, total: 2, spHave: 1, spTotal: 1 });
+});
