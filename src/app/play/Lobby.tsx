@@ -68,6 +68,11 @@ export function Lobby() {
           </>
         ) : <button className={`${btn} bg-amber-400 text-black hover:bg-amber-300`} onClick={() => setSearching(true)}>Find a match</button>}
       </section>
+      <section className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-900 p-4 sm:col-span-2">
+        <h2 className="font-semibold">Practice</h2>
+        <p className="text-sm text-zinc-400">Play the computer any time, right here in your browser.</p>
+        <button className={`${btn} bg-amber-400 text-black hover:bg-amber-300`} onClick={() => router.push(`/play/room#cpu-${crypto.randomUUID().slice(0, 8)}`)}>Play the computer</button>
+      </section>
       <section className="space-y-2 rounded-lg border border-zinc-800 bg-zinc-900 p-4">
         <h2 className="font-semibold">Play a friend</h2>
         <button className={`${btn} border border-zinc-700 hover:border-zinc-500`} onClick={() => router.push(`/play/room#${crypto.randomUUID().slice(0, 8)}`)}>Make a room</button>

@@ -8,8 +8,8 @@ export default function PlayPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Play online</h1>
       <p className="max-w-2xl text-sm text-zinc-400">
-        A free-play table like a real one: you move your own cards, and the site doesn&apos;t enforce the rules.
-        Find a random opponent or make a room and send a friend the link. You&apos;ll need a deck with a flag and a buddy.
+        Each card only offers what the rulebook allows, your opponent can answer with counters, and the game ends when a fighter runs out of life.
+        Practise against the computer, find a random opponent, or make a room and send a friend the link. You&apos;ll need a deck with a flag and a buddy.
       </p>
       <Lobby />
     </div>

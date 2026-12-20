@@ -13,6 +13,9 @@ import { withArt } from "@/lib/printings";
 import { LABEL, SLOTS, describe, draw, move, mulligan, newSide, publicSide, shuffleDeck, standAll, toggleRest, type Inst, type PublicSide, type Side, type Zone } from "@/lib/game";
 import { PHASES, actionsFor, canPlay, everyAction, fieldSize, lost, resolveHit, responses, usedOf, type Action, type Hit, type Info, type Phase, type Turn } from "@/lib/rules";
 import meta from "@/data/meta.json";
+import starters from "@/data/starters.json";
+import { localChannel } from "@/lib/localRoom";
+import { startBot } from "@/lib/bot";
 import { useMe } from "../me";
 
 const onHash = (l: () => void) => { addEventListener("hashchange", l); return () => removeEventListener("hashchange", l); };
@@ -35,6 +38,7 @@ export function Table({ cards }: { cards: Card[] }) {
   const byNumber = useMemo(() => new Map(cards.map((c) => [c.number, c])), [cards]);
   const infoOf = useMemo(() => (no: string): Info => { const c = byNumber.get(no); return { name: c?.name ?? no, type: c?.type ?? "", ...META[c?.name ?? ""] }; }, [byNumber]);
   const code = useSyncExternalStore(onHash, () => location.hash.slice(1), () => "");
+  const cpu = code.startsWith("cpu-");
   const me = useMe();
   const router = useRouter();
   const { decks } = useDecks();
@@ -74,8 +78,12 @@ export function Table({ cards }: { cards: Card[] }) {
   // The opponent's attack lands on this player's side.
   const land = (h: Hit) => { const s = mine.current.side; setIncoming(null); if (s) { const r = resolveHit(s, h, infoOf); apply(r.next, r.text); } send("resolved", {}); };
   useEffect(() => {
-    if (!supabase || !code || !me) return;
-    const c = supabase.channel(`kd-room-${code}`, { config: { presence: { key: me.id }, broadcast: { self: false } } });
+    if (!code || !me || (!supabase && !cpu)) return;
+    // A "cpu-" room is played in this browser against the computer; any other room is shared through Supabase.
+    const c = cpu ? localChannel(code, me.id) as unknown as RealtimeChannel
+      : supabase!.channel(`kd-room-${code}`, { config: { presence: { key: me.id }, broadcast: { self: false } } });
+    const pick = starters[Math.floor(Math.random() * starters.length)];
+    const stopBot = cpu ? startBot(localChannel(code, "cpu"), { id: "cpu", name: pick.name, flag: pick.flag, buddy: pick.buddy, cards: pick.cards as unknown as Record<string, number>, updated: 0 }, infoOf) : null;
     const sendMine = () => {
       const s = mine.current.side;
       if (s) void c.send({ type: "broadcast", event: "state", payload: publicSide(s, me.id, me.name) });
@@ -101,7 +109,7 @@ export function Table({ cards }: { cards: Card[] }) {
       .on("broadcast", { event: "resolved" }, () => { hitOut.current = false; setWaiting(false); })
       .subscribe((status) => { if (status === "SUBSCRIBED") { void c.track({ name: me.name }); void c.send({ type: "broadcast", event: "hello", payload: {} }); sendMine(); } });
     ch.current = c;
-    return () => { ch.current = null; void supabase!.removeChannel(c); };
+    return () => { ch.current = null; stopBot?.(); if (cpu) void c.unsubscribe(); else void supabase!.removeChannel(c); };
   }, [code, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setTurnTo = (t: Turn, text?: string) => {
@@ -131,7 +139,7 @@ export function Table({ cards }: { cards: Card[] }) {
     return () => clearTimeout(t);
   }, [auto, side, turn, waiting, prompt, oppId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!supabase) return <p className="text-zinc-400">Online play isn&apos;t set up on this copy of the site.</p>;
+  if (!supabase && !cpu) return <p className="text-zinc-400">Online play isn&apos;t set up on this copy of the site.</p>;
   if (!code) return <p className="text-zinc-400">No room chosen. <Link href="/play" className="text-amber-300 hover:underline">Back to Play</Link>.</p>;
   if (!me) return null;
 
@@ -172,8 +180,9 @@ export function Table({ cards }: { cards: Card[] }) {
     const usable = decks.filter((d) => d.flag && d.buddy && Object.keys(d.cards).length);
     return (
       <div className="max-w-2xl space-y-4">
-        <h1 className="text-2xl font-bold">Game room {code}</h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
+        <h1 className="text-2xl font-bold">{cpu ? "Practice against the computer" : `Game room ${code}`}</h1>
+        {cpu && <p className="text-sm text-zinc-400">The computer plays a random starter deck by the same rules. It doesn&apos;t read card text, so it plays simply.</p>}
+        <div className="flex flex-wrap items-center gap-2 text-sm" hidden={cpu}>
           <span className="text-zinc-400">Invite a friend with this link:</span>
           <button className={btn} onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true)).catch(() => {})}>{copied ? "Copied" : "Copy link"}</button>
           <span role="status" className={oppHere ? "text-emerald-300" : "text-zinc-500"}>{oppHere ? `${others[0]?.name ?? "Your opponent"} is here` : "Waiting for an opponent…"}</span>
@@ -233,12 +242,12 @@ export function Table({ cards }: { cards: Card[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-semibold">Room {code}</span>
+        <span className="font-semibold">{cpu ? "Practice" : `Room ${code}`}</span>
         <span className={oppHere ? "text-emerald-300" : "text-zinc-500"}>{oppHere ? `${opp?.name ?? others[0]?.name ?? "Opponent"} connected` : "Opponent not connected"}</span>
         <span className="font-semibold text-amber-300">{turn ? `${myTurn ? "Your turn" : `${who(turn.id)}'s turn`} · ${PHASE[turn.phase]}` : "No one has started"}</span>
         <div className="ml-auto flex flex-wrap gap-2">
           {!turn && opp && <button className={btn} onClick={() => { const first = coin() ? me.id : opp.id; setTurnTo({ id: first, phase: "start", n: 1, atk: 0 }, `rolled: ${first === me.id ? me.name : opp.name} goes first`); }}>Roll for first turn</button>}
-          <button className={btn} onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy room link</button>
+          {!cpu && <button className={btn} onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy room link</button>}
           <button className={btn} onClick={() => { if (confirm("Leave this game? Your table here is cleared.")) { sessionStorage.removeItem(key); send("log", { text: `${me.name} left the table` }); send("leave", { id: me.id }); router.push("/play"); } }}>Leave</button>
         </div>
       </div>
