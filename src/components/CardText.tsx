@@ -3,7 +3,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Card } from "@/lib/packs";
 
 const WIKI = "https://buddyfight.fandom.com";
-type Text = { body: ReactNode[]; keys: string[] } | null;
+type Stat = [name: string, value: string];
+type Text = { body: ReactNode[] | null; keys: string[]; stats: Stat[] } | null;
+// Card colours: power red, critical white, defense blue.
+const STAT_COLOR: Record<string, string> = { Power: "text-red-400", Critical: "text-white", Defense: "text-sky-400" };
 const cache = new Map<string, Text>();
 
 // Rebuilds the wiki's ability cell as text, line breaks and wiki links only, so nothing from the page runs here.
@@ -33,8 +36,12 @@ async function load(card: Card): Promise<Text> {
   const th = [...doc.querySelectorAll("th")].find((t) => /Ability\s*\/\s*Effect/i.test(t.textContent ?? ""));
   const td = th?.closest("tr")?.nextElementSibling?.querySelector("td");
   // The wiki marks keywords as red chips: [Counter], [Move]…
+  // Infobox rows "Power | 7000"; cards without a stat (spells, a 0-defense item…) simply have no row or a "-".
+  const stats = [...doc.querySelectorAll("tr")].map((tr) => [...tr.children].map((c) => (c.textContent ?? "").trim()))
+    .filter(([k, v]) => k in STAT_COLOR && v && v !== "-")
+    .map(([k, v]) => [k, v] as Stat);
   const keys = [...new Set([...(td?.querySelectorAll("a span[style*='background']") ?? [])].map((x) => (x.textContent ?? "").replace(/[[\]]/g, "").trim()).filter(Boolean))];
-  return td ? { body: nodes(td), keys } : null;
+  return td || stats.length ? { body: td ? nodes(td) : null, keys, stats } : null;
 }
 
 // keywords: from the card data when known (the game table); otherwise the chips found in the ability text.
@@ -59,10 +66,15 @@ export function CardText({ card, keywords }: { card: Card; keywords?: string[] }
           ))}
         </div>
       )}
+      {body?.stats.length ? (
+        <div className="flex flex-wrap gap-x-3 gap-y-1 rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-sm font-bold" aria-label="Stats">
+          {body.stats.map(([k, v]) => <span key={k} className={STAT_COLOR[k]}><span className="text-[10px] font-semibold uppercase tracking-wide opacity-80">{k}</span> {v}</span>)}
+        </div>
+      ) : null}
       <div className="rounded border border-zinc-800 bg-zinc-950 p-2 leading-relaxed text-zinc-200">
         <div className="mb-1 font-semibold text-zinc-400">Ability / Effect</div>
         {body === undefined ? <span className="text-zinc-500">Loading from the wiki…</span>
-          : body === null ? <span className="text-zinc-500">No ability text found. <a href={card.wiki} target="_blank" rel="noreferrer" className="text-amber-300 hover:underline">Open the wiki page</a>.</span>
+          : !body?.body ? <span className="text-zinc-500">No ability text found. <a href={card.wiki} target="_blank" rel="noreferrer" className="text-amber-300 hover:underline">Open the wiki page</a>.</span>
           : body.body}
       </div>
     </div>
