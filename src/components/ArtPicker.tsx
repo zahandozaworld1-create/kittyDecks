@@ -45,7 +45,7 @@ export function ArtPicker({ card, options, chosen, onPick, onClose }: { card: Ca
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded bg-zinc-500/30 p-1 text-center">
                 <span className="rounded bg-black/80 px-1.5 py-0.5 text-[11px] font-semibold text-zinc-100">Card not yet found</span>
                 {/* eslint-disable-next-line @next/next/no-img-element -- the wiki's own set logo, unchanged */}
-                {BANNERS[a.set] ? <img src={BANNERS[a.set].url} alt={a.set} referrerPolicy="no-referrer" className="h-[15%] max-w-[80%] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,.9)]" />
+                {BANNERS[a.set] ? <img src={BANNERS[a.set].url} alt={a.set} referrerPolicy="no-referrer" className="h-[35%] max-w-[90%] object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,.9)]" />
                   : <span className="rounded bg-black/70 px-1 text-[10px] text-zinc-300">{a.set}</span>}
               </div>
             </div>
