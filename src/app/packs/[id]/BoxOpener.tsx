@@ -1,15 +1,14 @@
 "use client";
 import { useRef, useState } from "react";
-import { openBox, pulledKeys, isSecretPack, type Card, type Kind, type Pulled } from "@/lib/packs";
+import { openBox, pulledKeys, isSecretPack, rarityOf, RARITY_ORDER, type Card, type Kind, type Pulled } from "@/lib/packs";
 import { openBoxOnServer, useCollection } from "@/lib/collection";
 import { useUser } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
 import { worldColor } from "@/lib/worlds";
 import { PackOpening } from "./PackOpening";
 
-const ORDER = ["SECRET", "BR", "SP", "AR", "ER", "SR", "PR", "PREMIUM RARE", "INFINITE RARE", "CR", "FR", "RRR", "RR", "R", "U", "C"];
 
-export function BoxOpener({ setId, cards, kind, banner, code, name }: { setId: string; cards: Card[]; kind: Kind; banner?: string; code: string; name: string }) {
+export function BoxOpener({ setId, cards, kind, banner, code, name, avg }: { setId: string; cards: Card[]; kind: Kind; banner?: string; code: string; name: string; avg: Record<string, number> }) {
   const { add } = useCollection();
   const user = useUser();
   const [box, setBox] = useState<Pulled[][] | null>(null);
@@ -37,7 +36,8 @@ export function BoxOpener({ setId, cards, kind, banner, code, name }: { setId: s
   };
 
   const opened = box ? box.slice(0, shown).flat() : [];
-  const summary = ORDER.map((r) => [r, opened.filter((c) => (c.sp ? "SP" : c.rarity) === r).length] as const).filter(([, n]) => n);
+  const summary = RARITY_ORDER.map((r) => [r, opened.filter((c) => rarityOf(c) === r).length] as const).filter(([, n]) => n);
+  const whole = !!box && shown === box.length; // compare with an average box once the whole box is open
 
   return (
     <div className="space-y-4">
@@ -62,7 +62,7 @@ export function BoxOpener({ setId, cards, kind, banner, code, name }: { setId: s
       </div>
       {summary.length > 0 && (
         <p className="text-sm text-zinc-300" aria-live="polite">
-          {box && box.slice(0, shown).some(isSecretPack) && <>Secret Packs: {box.slice(0, shown).filter(isSecretPack).length}. </>}Pulled: {summary.map(([r, n]) => `${n} ${r}`).join(", ")}
+          {box && box.slice(0, shown).some(isSecretPack) && <>Secret Packs: {box.slice(0, shown).filter(isSecretPack).length}. </>}Pulled: {summary.map(([r, n]) => `${n} ${r}${whole && avg[r] !== undefined ? ` (avg ${avg[r].toFixed(1)})` : ""}`).join(", ")}{whole && " · averages from the pull rates below"}
         </p>
       )}
       {box?.slice(0, shown).map((pack, i) => (

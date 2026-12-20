@@ -144,3 +144,34 @@ export function seeded(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Rarities from rarest to most common, for summaries.
+export const RARITY_ORDER = ["SECRET", "BR", "SP", "AR", "ER", "SR", "PR", "PREMIUM RARE", "INFINITE RARE", "CR", "FR", "RRR", "RR", "R", "U", "C"];
+export const rarityOf = (c: Pulled) => (c.sp ? "SP" : c.rarity);
+
+// Pull rates measured by opening many boxes with the same odds as the pack opener (so every set's own rules count).
+export function boxStats(cards: Card[], kind: Kind, boxes = 2000, rnd = seeded(1)) {
+  const total: Record<string, number> = {}, any: Record<string, number> = {}, perCard = new Map<string, { card: Card; sp: boolean; boxes: number }>();
+  let secretPacks = 0;
+  for (let b = 0; b < boxes; b++) {
+    const box = openBox(cards, kind, rnd);
+    secretPacks += box.filter(isSecretPack).length;
+    const seen = new Set<string>(), cardsSeen = new Set<string>();
+    for (const c of box.flat()) {
+      const r = rarityOf(c);
+      total[r] = (total[r] ?? 0) + 1;
+      seen.add(r);
+      const key = c.sp ? SP_KEY(c.number) : c.number;
+      if (!cardsSeen.has(key)) { cardsSeen.add(key); const e = perCard.get(key) ?? { card: c, sp: !!c.sp, boxes: 0 }; e.boxes++; perCard.set(key, e); }
+    }
+    for (const r of seen) any[r] = (any[r] ?? 0) + 1;
+  }
+  const rows = RARITY_ORDER.filter((r) => total[r]).map((r) => ({ rarity: r, perBox: total[r] / boxes, chance: any[r] / boxes }));
+  // Chase cards: the rarest single cards, by the share of boxes holding at least one copy (cards never pulled in the run count as 0).
+  // An SP card, or the SP version of a card that has one, is pulled with the sp flag. Rarities no pack holds (promo, "?") are left out.
+  const all = [...cards.map((c) => ({ card: c, sp: c.rarity === "SP" })), ...cards.filter((c) => c.alt?.includes("SP") && c.rarity !== "SP").map((c) => ({ card: c, sp: true }))]
+    .filter((x) => total[x.sp ? "SP" : x.card.rarity]);
+  const chase = all.map((x) => ({ ...x, chance: (perCard.get(x.sp ? SP_KEY(x.card.number) : x.card.number)?.boxes ?? 0) / boxes }))
+    .sort((a, b) => a.chance - b.chance || RARITY_ORDER.indexOf(a.card.rarity) - RARITY_ORDER.indexOf(b.card.rarity)).slice(0, 10);
+  return { boxes, rows, secretPacks: secretPacks / boxes, chase };
+}

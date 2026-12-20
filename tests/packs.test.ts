@@ -64,3 +64,12 @@ test("Secret Packs: one per box from X-BT01 on, all different cards of one varia
   }
   assert.ok(two / 4000 > 0.03 && two / 4000 < 0.1, `two Secret Packs in ${two} of 4000 boxes`);
 });
+
+test("pull rates: a guaranteed Secret Pack shows in every box, and chase cards are the rarest", async () => {
+  const { boxStats } = await import("../src/lib/packs.ts");
+  const st = boxStats(cards.filter((c) => c.set === "S-BT01"), "booster-secret", 500);
+  assert.equal(st.rows.find((r) => r.rarity === "SECRET")!.chance, 1);
+  assert.ok(st.secretPacks >= 1 && st.secretPacks < 1.15);
+  assert.ok(st.chase.every((x, i) => i === 0 || st.chase[i - 1].chance <= x.chance));
+  assert.ok(st.chase.every((x) => x.sp || ["SP", "BR", "SECRET", "AR", "RRR"].includes(x.card.rarity)), st.chase.map((x) => x.card.rarity).join());
+});

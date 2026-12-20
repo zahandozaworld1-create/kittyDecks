@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { sets, setById, cardsOf, bannerOf } from "@/lib/data";
-import { PROFILES } from "@/lib/packs";
+import { PROFILES, boxStats } from "@/lib/packs";
+import { CardFrame } from "@/components/CardFrame";
 import { BoxOpener } from "./BoxOpener";
 
 // What the wiki says about Secret Packs (5 different Secret cards of one variant), in words.
@@ -20,6 +21,8 @@ export default async function SetPage({ params }: { params: Promise<{ id: string
   if (!set) notFound();
   const p = PROFILES[set.kind];
   const hasSecret = cardsOf(set.id).some((c) => c.rarity === "SECRET");
+  const stats = boxStats(cardsOf(set.id), set.kind);
+  const pct = (x: number) => (x >= 0.995 ? "100%" : x < 0.001 ? "<0.1%" : `${(x * 100).toFixed(x < 0.1 ? 1 : 0)}%`);
   return (
     <div className="space-y-4">
       <div className="space-y-1">
@@ -35,7 +38,38 @@ export default async function SetPage({ params }: { params: Promise<{ id: string
           <a href={set.wiki} target="_blank" rel="noreferrer" className="underline">Set on the wiki</a>
         </p>
       </div>
-      <BoxOpener setId={set.id} cards={cardsOf(set.id)} kind={set.kind} banner={bannerOf(set.id)?.url} code={set.code} name={set.name} />
+      <BoxOpener setId={set.id} cards={cardsOf(set.id)} kind={set.kind} banner={bannerOf(set.id)?.url} code={set.code} name={set.name}
+        avg={Object.fromEntries(stats.rows.map((r) => [r.rarity, r.perBox]))} />
+      <section aria-labelledby="rates" className="space-y-4 border-t border-zinc-800 pt-6">
+        <div>
+          <h2 id="rates" className="text-xl font-bold">Pull rates</h2>
+          <p className="text-sm text-zinc-400">From {stats.boxes.toLocaleString()} boxes opened with this site&apos;s odds for {set.code}.{stats.secretPacks > 0 && ` Secret Packs: ${stats.secretPacks.toFixed(2)} per box on average.`}</p>
+        </div>
+        <table className="w-full max-w-lg text-sm">
+          <thead><tr className="border-b border-zinc-800 text-left text-zinc-400"><th className="py-1 font-medium">Rarity</th><th className="py-1 text-right font-medium">Per box</th><th className="py-1 text-right font-medium">Boxes with at least one</th></tr></thead>
+          <tbody>
+            {stats.rows.map((r) => (
+              <tr key={r.rarity} className="border-b border-zinc-900">
+                <td className="py-1 font-semibold">{r.rarity}</td>
+                <td className="py-1 text-right tabular-nums">{r.perBox.toFixed(r.perBox < 10 ? 2 : 1)}</td>
+                <td className="py-1 text-right tabular-nums">{pct(r.chance)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div>
+          <h3 className="mb-1 font-semibold">Hardest to pull</h3>
+          <p className="mb-2 text-sm text-zinc-400">The share of boxes holding at least one copy of each card.</p>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-10">
+            {stats.chase.map((x) => (
+              <figure key={`${x.card.number}${x.sp ? "-sp" : ""}`} className="space-y-1 text-center">
+                <CardFrame card={{ ...x.card, sp: x.sp }} />
+                <figcaption className="text-xs"><span className="font-bold text-amber-300">{pct(x.chance)}</span> <span className="text-zinc-400">{x.sp ? "SP" : x.card.rarity}</span></figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
