@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { openBox, poolsOf, seeded, PROFILES, type Card, type Kind } from "../src/lib/packs.ts";
+import { openBox, poolsOf, seeded, isSecretPack, PROFILES, type Card, type Kind } from "../src/lib/packs.ts";
 
 const cards: Card[] = JSON.parse(readFileSync(new URL("../src/data/cards.json", import.meta.url), "utf8"));
 const sets: { id: string; kind: Kind }[] = JSON.parse(readFileSync(new URL("../src/data/sets.json", import.meta.url), "utf8"));
-const sample: Record<string, string> = { "booster-early": "BT01", booster: "BT03", "booster-hundred": "H-BT02", "booster-secret": "X-BT01",
+const sample: Record<string, string> = { "booster-early": "BT01", booster: "BT03", "booster-hundred": "H-BT02", "booster-d": "D-BT04", "booster-secret": "X-BT01",
   compilation: "S-BT01A", climax: "S-CBT01", "extra-early": "EB01", extra: "H-EB01", character: "X-CP01", ultimate: "S-UB06" };
 
 test("every set maps to a profile and has cards", () => {
@@ -27,7 +27,8 @@ for (const [kind, id] of Object.entries(sample) as [Kind, string][]) {
       const box = openBox(own, kind, rnd);
       assert.equal(box.length, p.packs);
       for (const pack of box) {
-        assert.equal(pack.length, 1 + p.fill.length);
+        if (isSecretPack(pack)) assert.ok(pack.length <= 1 + p.fill.length && new Set(pack.map((c) => c.number)).size === pack.length);
+        else assert.equal(pack.length, 1 + p.fill.length);
         assert.ok(pack.every((c) => c.set === id));
         if (p.noTwoRRR) assert.ok(pack.filter((c) => c.rarity === "RRR").length <= 1);
       }
@@ -46,4 +47,20 @@ test("an SP pull also records an SP key, which unlocks its SP art", async () => 
   const { pulledKeys } = await import("../src/lib/packs.ts");
   const c = { set: "BT01", number: "BT01/0001", name: "A", type: "Monster", world: "", rarity: "RRR", wiki: "" };
   assert.deepEqual(pulledKeys([c, { ...c, sp: true }]), ["BT01/0001", "BT01/0001", "BT01/0001#SP"]);
+});
+
+test("Secret Packs: one per box from X-BT01 on, all different cards of one variant, sometimes two", () => {
+  const own = cards.filter((c) => c.set === "S-BT01");
+  const rnd = seeded(7);
+  let two = 0;
+  for (let i = 0; i < 4000; i++) {
+    const secret = openBox(own, "booster-secret", rnd).filter(isSecretPack);
+    assert.ok(secret.length >= 1 && secret.length <= 2);
+    if (secret.length === 2) two++;
+    for (const pack of secret) {
+      assert.equal(new Set(pack.map((c) => c.name)).size, 5);
+      assert.equal(new Set(pack.map((c) => c.world)).size <= 2, true, pack.map((c) => c.world).join()); // one theme (Gargantua Dragon itself has no world)
+    }
+  }
+  assert.ok(two / 4000 > 0.03 && two / 4000 < 0.1, `two Secret Packs in ${two} of 4000 boxes`);
 });

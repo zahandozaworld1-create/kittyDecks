@@ -52,7 +52,8 @@ export function kindOf(code) {
   if (/CP\d/.test(code)) return "character";
   if (/^H-BT/.test(code)) return "booster-hundred";
   if (/^BT0/.test(code)) return "booster";
-  return "booster-secret"; // D, X, X2, S main boosters
+  if (/^D-BT/.test(code)) return "booster-d";
+  return "booster-secret"; // X, X2, S main boosters
 }
 
 // Parses both the {{CardList|...}} template rows and the older wikitable rows.

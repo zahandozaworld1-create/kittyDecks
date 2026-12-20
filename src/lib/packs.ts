@@ -5,7 +5,7 @@ export type Pulled = Card & { foil?: boolean; sp?: boolean };
 export const SP_KEY = (no: string) => `${no}#SP`;
 export const pulledKeys = (cards: Pulled[]) => cards.flatMap((c) => (c.sp ? [c.number, SP_KEY(c.number)] : [c.number]));
 export type Kind =
-  | "booster-early" | "booster" | "booster-hundred" | "booster-secret" | "compilation" | "climax"
+  | "booster-early" | "booster" | "booster-hundred" | "booster-d" | "booster-secret" | "compilation" | "climax"
   | "extra-early" | "extra" | "character" | "ultimate";
 
 type Profile = {
@@ -13,7 +13,8 @@ type Profile = {
   top: Record<string, number>; // the guaranteed best card of each pack, counted per box (sums to packs)
   fill: string[]; // rarities of the other cards in a pack
   chase: { pool: string[]; chance: number }[]; // per box: replaces one pack's best card
-  secretPack?: number; // chance per box of one Secret Pack replacing a normal pack
+  secretPack?: number; // chance per box of one Secret Pack (every card a different Secret of one variant) replacing a normal pack
+  extraSecret?: number; // chance per box of a second Secret Pack, when the first is guaranteed
   foil?: number; // chance per pack that one filler card is a parallel foil
   noTwoRRR?: boolean;
   estimates: string; // what in this profile is not from a published source
@@ -28,22 +29,28 @@ export const PROFILES: Record<Kind, Profile> = {
     chase: [{ pool: ["SP"], chance: 4 / 16 }, { pool: ["BR"], chance: 1 / 16 }], estimates: "U and C mix per pack" },
   "booster-hundred": { packs: 30, top: { RRR: 3, RR: 5, R: 22 }, fill: ["U", "C", "C", "C"], foil: 6 / 30, secretPack: 3 / 16,
     chase: [{ pool: ["SP"], chance: 2 / 16 }, { pool: ["BR"], chance: 1 / 16 }], estimates: "RRR and RR per box, U and C mix" },
-  "booster-secret": { packs: 30, top: { RRR: 3, RR: 5, R: 22 }, fill: ["U", "C", "C", "C"], foil: 6 / 30, secretPack: 1,
+  // D-BT04 wiki: "Guaranteed 1 Buddy Rare, Special Parallel or Secret Pack per box."
+  "booster-d": { packs: 30, top: { RRR: 3, RR: 5, R: 22 }, fill: ["U", "C", "C", "C"], foil: 6 / 30, secretPack: 1 / 3,
+    chase: [{ pool: ["SP"], chance: 1 / 3 }, { pool: ["BR"], chance: 1 / 3 }],
+    estimates: "RRR and RR per box, the split between BR, SP and Secret Pack, U and C mix" },
+  // X-BT01 onward: "One Secret Pack is guaranteed per box."
+  "booster-secret": { packs: 30, top: { RRR: 3, RR: 5, R: 22 }, fill: ["U", "C", "C", "C"], foil: 6 / 30, secretPack: 1, extraSecret: 1 / 16,
     chase: [{ pool: ["SP"], chance: 2 / 16 }, { pool: ["BR"], chance: 2 / 16 }, { pool: CHASE_SPECIAL, chance: 1 }],
-    estimates: "RRR and RR per box, SP and BR rates, U and C mix" },
-  compilation: { packs: 30, top: { RRR: 3, RR: 5, R: 22 }, fill: ["U", "C", "C", "C"], foil: 6 / 30, secretPack: 1,
+    estimates: "RRR and RR per box, SP and BR rates, second Secret Pack rate, U and C mix" },
+  // Alternative sets: 1 Secret Pack plus a bonus slot (BR, SP, RRR or another Secret Pack); X-CBT: "some even have two".
+  compilation: { packs: 30, top: { RRR: 3, RR: 5, R: 22 }, fill: ["U", "C", "C", "C"], foil: 6 / 30, secretPack: 1, extraSecret: 1 / 4,
     chase: [{ pool: ["SP"], chance: 2 / 16 }, { pool: ["BR"], chance: 2 / 16 }, { pool: CHASE_SPECIAL, chance: 0.25 }],
-    estimates: "box size, RRR and RR per box, SP and BR rates" },
-  climax: { packs: 30, top: { RRR: 3, RR: 5, R: 22 }, fill: ["U", "C", "C", "C"], foil: 6 / 30, secretPack: 1,
+    estimates: "box size, RRR and RR per box, SP and BR rates, second Secret Pack rate" },
+  climax: { packs: 30, top: { RRR: 3, RR: 5, R: 22 }, fill: ["U", "C", "C", "C"], foil: 6 / 30, secretPack: 1, extraSecret: 1 / 16,
     chase: [{ pool: ["SP"], chance: 2 / 16 }, { pool: ["BR"], chance: 2 / 16 }, { pool: CHASE_SPECIAL, chance: 0.1 }],
-    estimates: "box size, RRR and RR per box, SP and BR rates" },
+    estimates: "box size, RRR and RR per box, SP and BR rates, second Secret Pack rate" },
   "extra-early": { packs: 15, top: { RRR: 2, RR: 4, R: 9 }, fill: ["U", "C", "C", "C"],
     chase: [{ pool: ["SP"], chance: 0.25 }, { pool: ["BR"], chance: 0.1 }], estimates: "RRR and RR per box, SP and BR rates" },
   extra: { packs: 15, top: { RRR: 2, RR: 4, R: 9 }, fill: ["R", "U", "U", "U", "U"], foil: 0.2,
     chase: [{ pool: ["SP"], chance: 0.2 }, { pool: ["BR"], chance: 0.1 }, { pool: ["SECRET"], chance: 0.3 }],
     estimates: "RRR and RR per box, SP, BR and Secret rates" },
-  character: { packs: 30, top: { RRR: 4, RR: 8, R: 18 }, fill: ["U", "C"], foil: 0.2, secretPack: 1,
-    chase: [{ pool: ["SP"], chance: 0.25 }, { pool: ["BR"], chance: 0.1 }], estimates: "RRR and RR per box, SP and BR rates" },
+  character: { packs: 30, top: { RRR: 4, RR: 8, R: 18 }, fill: ["U", "C"], foil: 0.2, secretPack: 1, extraSecret: 1 / 16,
+    chase: [{ pool: ["SP"], chance: 0.25 }, { pool: ["BR"], chance: 0.1 }], estimates: "RRR and RR per box, SP and BR rates, second Secret Pack rate" },
   ultimate: { packs: 10, top: { RRR: 2, RR: 8 }, fill: ["R", "R", "U", "U", "U", "U"], foil: 0.3, noTwoRRR: true,
     chase: [{ pool: ["SP"], chance: 0.4 }, { pool: ["BR"], chance: 0.2 }, { pool: CHASE_SPECIAL, chance: 0.3 }],
     estimates: "packs per box, RRR and RR per box, SP, BR, SR and other chase rates" },
@@ -78,6 +85,26 @@ function shuffle<T>(a: T[], rnd: () => number) {
   return a;
 }
 
+// Sets whose wiki page names a variant count that differs from "Secrets / pack size".
+const VARIANTS: Record<string, number> = { "D-CBT": 4 };
+
+// A set's Secret Pack variants: its Secret cards in runs of card numbers (the wiki lists each variant together,
+// e.g. S-BT01's 15 Secrets are 5 Gargantua, 5 Star Dragon and 5 Ancient World cards). Runs go by number, so a card missing from the data leaves a gap.
+export function secretVariants(secrets: Card[], size: number, set = ""): Card[][] {
+  const no = (c: Card) => Number(c.number.match(/(\d+)\D*$/)?.[1] ?? NaN);
+  const nums = secrets.map(no).filter((n) => !isNaN(n));
+  if (!nums.length) return secrets.length ? [secrets] : [];
+  const first = Math.min(...nums);
+  const range = Math.max(...nums) - first + 1;
+  const v = VARIANTS[set] ?? Math.max(1, Math.round(secrets.length / size));
+  const per = Math.min(size, Math.ceil(range / v)); // runs of a pack's size; leftovers join the last variant
+  const groups: Record<number, Card[]> = {};
+  // D-CBT's flag cards are numbered ★☆☆☆ … ☆☆☆★: the star's place names their variant.
+  for (const c of secrets) (groups[isNaN(no(c)) ? Math.max(0, c.number.indexOf("★") - c.number.indexOf("/") - 1) : Math.min(v - 1, Math.floor((no(c) - first) / per))] ??= []).push(c);
+  return Object.values(groups);
+}
+export const isSecretPack = (pack: Pulled[]) => pack.length > 0 && pack.every((c) => c.rarity === "SECRET");
+
 export function openBox(cards: Card[], kind: Kind, rnd: () => number = Math.random): Pulled[][] {
   const p = PROFILES[kind];
   const pools = poolsOf(cards);
@@ -99,10 +126,11 @@ export function openBox(cards: Card[], kind: Kind, rnd: () => number = Math.rand
       packs[k][0] = { ...card, sp: c.pool.includes("SP") || undefined };
     }
   }
-  if (p.secretPack && pools.SECRET?.length && rnd() < p.secretPack) {
-    // shortcut: a Secret Pack is modelled as 1 Secret card plus normal filler; real Secret Pack contents vary by set.
-    const k = Math.floor(rnd() * packs.length);
-    packs[k] = [{ ...pick(pools.SECRET, rnd) }, ...packs[k].slice(1)];
+  const variants = secretVariants(pools.SECRET ?? [], 1 + p.fill.length, cards[0]?.set);
+  if (p.secretPack && variants.length && rnd() < p.secretPack) {
+    const n = p.extraSecret && rnd() < p.extraSecret ? 2 : 1;
+    const ks = shuffle(packs.map((_, i) => i), rnd).slice(0, n);
+    for (const k of ks) packs[k] = shuffle([...pick(variants, rnd)], rnd).slice(0, 1 + p.fill.length).map((c) => ({ ...c }));
   }
   return packs;
 }

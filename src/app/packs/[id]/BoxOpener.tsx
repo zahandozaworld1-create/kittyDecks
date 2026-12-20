@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { openBox, pulledKeys, type Card, type Kind, type Pulled } from "@/lib/packs";
+import { useRef, useState } from "react";
+import { openBox, pulledKeys, isSecretPack, type Card, type Kind, type Pulled } from "@/lib/packs";
 import { openBoxOnServer, useCollection } from "@/lib/collection";
 import { useUser } from "@/lib/supabase";
 import { CardFrame } from "@/components/CardFrame";
@@ -16,14 +16,17 @@ export function BoxOpener({ setId, cards, kind, banner, code, name }: { setId: s
   const [shown, setShown] = useState(0); // packs opened so far
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const stage = useRef<HTMLDivElement>(null);
+  // On a phone the pack sits below the fold, so bring it into view once the box is rolled.
+  const showStage = () => setTimeout(() => stage.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
 
   // Signed in: the server rolls the box and saves every card to the account at once; packs are then revealed here.
   // Signed out: the box is rolled in this browser and cards are saved here as each pack is opened.
   const newBox = async () => {
     setError("");
-    if (!user) { setBox(openBox(cards, kind)); setShown(0); return; }
+    if (!user) { setBox(openBox(cards, kind)); setShown(0); showStage(); return; }
     setBusy(true);
-    try { setBox(await openBoxOnServer(setId)); setShown(0); } catch (e) { setError((e as Error).message); }
+    try { setBox(await openBoxOnServer(setId)); setShown(0); showStage(); } catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
   const openNext = (n: number) => {
@@ -52,17 +55,19 @@ export function BoxOpener({ setId, cards, kind, banner, code, name }: { setId: s
       </div>
       {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
       {!user && !box && <p className="text-sm text-zinc-500">Not signed in: pulls are kept in this browser only and don&apos;t carry over when you sign in.</p>}
-      {box && shown < box.length && (
-        <PackOpening key={shown} pack={box[shown]} banner={banner} code={code} name={name} color={worldColor(box[shown][0]?.world ?? "")} onDone={() => openNext(1)} />
-      )}
+      <div ref={stage}>
+        {box && shown < box.length && (
+          <PackOpening key={shown} pack={box[shown]} banner={banner} code={code} name={name} color={worldColor(box[shown][0]?.world ?? "")} onDone={() => openNext(1)} />
+        )}
+      </div>
       {summary.length > 0 && (
         <p className="text-sm text-zinc-300" aria-live="polite">
-          Pulled: {summary.map(([r, n]) => `${n} ${r}`).join(", ")}
+          {box && box.slice(0, shown).some(isSecretPack) && <>Secret Packs: {box.slice(0, shown).filter(isSecretPack).length}. </>}Pulled: {summary.map(([r, n]) => `${n} ${r}`).join(", ")}
         </p>
       )}
       {box?.slice(0, shown).map((pack, i) => (
         <div key={i}>
-          <h3 className="mb-1 text-xs text-zinc-500">Pack {i + 1}</h3>
+          <h3 className="mb-1 text-xs text-zinc-500">Pack {i + 1}{isSecretPack(pack) && <span className="ml-2 font-semibold text-amber-300">★ Secret Pack</span>}</h3>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-7">
             {pack.map((c, j) => (
               <div key={j} className="kd-flip" style={{ animationDelay: `${j * 60}ms` }}><CardFrame card={c} /></div>
