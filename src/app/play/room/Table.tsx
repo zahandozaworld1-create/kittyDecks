@@ -17,6 +17,7 @@ import starters from "@/data/starters.json";
 import { localChannel } from "@/lib/localRoom";
 import { startBot } from "@/lib/bot";
 import { useMe } from "../me";
+import type { Move } from "@/lib/match";
 
 const onHash = (l: () => void) => { addEventListener("hashchange", l); return () => removeEventListener("hashchange", l); };
 const never = () => () => {};
@@ -39,6 +40,8 @@ export function Table({ cards }: { cards: Card[] }) {
   const infoOf = useMemo(() => (no: string): Info => { const c = byNumber.get(no); return { name: c?.name ?? no, type: c?.type ?? "", ...META[c?.name ?? ""] }; }, [byNumber]);
   const code = useSyncExternalStore(onHash, () => location.hash.slice(1), () => "");
   const cpu = code.startsWith("cpu-");
+  // An "r-" room is a ranked game run by the server: every move goes to /api/match, which checks it and holds the cards.
+  const ranked = code.startsWith("r-");
   const me = useMe();
   const router = useRouter();
   const { decks } = useDecks();
@@ -61,15 +64,44 @@ export function Table({ cards }: { cards: Card[] }) {
   const [incoming, setIncoming] = useState<Hit | null>(null); // an attack on this player, applied here once they've answered
   const [chat, setChat] = useState("");
   const [copied, setCopied] = useState(false);
+  const [winner, setWinner] = useState<string | null>(null); // ranked: the server's verdict
   const ch = useRef<RealtimeChannel | null>(null);
   const mine = useRef<{ side: Side | null; turn: Turn | null }>({ side: null, turn: null });
+  const busy = useRef(false); // ranked: a move is on its way to the server
   const hitOut = useRef(false); // this player's attack is out: keep waiting until the defender has resolved it, counters or not
+  const queue = useRef<Promise<void>>(Promise.resolve()); // ranked: moves go to the server one at a time, in order
+  const seen = useRef(-1); // ranked: the newest server view shown, so a slow older reply can't undo a newer one
 
   const addLog = (t: string) => setLog((l) => [...l.slice(-199), t]);
   const send = (event: string, payload: object) => void ch.current?.send({ type: "broadcast", event, payload });
 
-  // shortcut: each player's own browser holds their cards and tells the other what it shows, so a player could cheat; fine for friendly play, move to a server before ranked play.
-  const apply = (next: Side, text?: string) => {
+  // Ranked: the server's view of the game replaces this browser's.
+  type MatchView = { seq: number; me: Side | null; others: PublicSide[]; turn: Turn | null; pending: { hit: Hit; by: string } | null; winner: string | null; log: string[] };
+  const show = (v: MatchView) => {
+    if (v.seq < seen.current) return;
+    seen.current = v.seq;
+    setSide(v.me); mine.current.side = v.me;
+    setTables(Object.fromEntries(v.others.map((o) => [o.id, o])));
+    setTurn(v.turn); mine.current.turn = v.turn;
+    setLog(v.log); setWinner(v.winner);
+    if (v.pending && v.pending.by !== me?.id) setIncoming((cur) => cur ?? v.pending!.hit); // back after a reload mid-attack
+    if (!v.pending) { setIncoming(null); hitOut.current = false; }
+  };
+  const server = async (method: "GET" | "POST", body?: object) => {
+    const token = (await supabase!.auth.getSession()).data.session?.access_token;
+    if (method === "POST") busy.current = true;
+    const r = await fetch(method === "GET" ? `/api/match?id=${code}` : "/api/match", { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: body && JSON.stringify(body) });
+    const json = await r.json().catch(() => ({}));
+    if (method === "POST") busy.current = false;
+    if (!r.ok) { addLog(`⚠ ${json.error ?? `The server refused that (${r.status})`}`); return; }
+    show(json as MatchView);
+  };
+  const play = (mv: Move) => { queue.current = queue.current.then(() => server("POST", { id: code, move: mv })).catch(() => { busy.current = false; addLog("⚠ Lost the connection to the server"); }); };
+
+  // Casual and practice games: each browser holds its own cards and tells the other what it shows (a player could cheat).
+  // Ranked games pass the move (mv) to the server instead.
+  const apply = (next: Side, text?: string, mv?: Move) => {
+    if (ranked) { if (mv) play(mv); return; }
     setSide(next);
     mine.current.side = next;
     try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { /* storage full */ }
@@ -79,6 +111,7 @@ export function Table({ cards }: { cards: Card[] }) {
   // The opponent's attack lands on this player's side.
   const land = (h: Hit) => {
     const s = mine.current.side; setIncoming(null);
+    if (ranked) { play({ t: "resolve" }); send("resolved", {}); return; }
     const r = s && resolveHit(s, h, infoOf);
     if (r) apply(r.next, r.text);
     send("resolved", r?.counterattack ? { counterattack: h.from } : {});
@@ -95,20 +128,21 @@ export function Table({ cards }: { cards: Card[] }) {
       if (s) void c.send({ type: "broadcast", event: "state", payload: publicSide(s, me.id, me.name) });
       if (mine.current.turn) void c.send({ type: "broadcast", event: "turn", payload: mine.current.turn });
     };
-    c.on("broadcast", { event: "state" }, ({ payload }) => { const t = payload as PublicSide; setTables((all) => ({ ...all, [t.id]: t })); })
+    if (ranked) c.on("broadcast", { event: "sync" }, () => void server("GET"));
+    c.on("broadcast", { event: "state" }, ({ payload }) => { if (ranked) return; const t = payload as PublicSide; setTables((all) => ({ ...all, [t.id]: t })); })
       .on("broadcast", { event: "leave" }, ({ payload }) => setTables((all) => { const rest = { ...all }; delete rest[(payload as { id: string }).id]; return rest; }))
-      .on("broadcast", { event: "log" }, ({ payload }) => addLog((payload as { text: string }).text))
-      .on("broadcast", { event: "turn" }, ({ payload }) => { mine.current.turn = asTurn(payload as Turn); setTurn(mine.current.turn); })
+      .on("broadcast", { event: "log" }, ({ payload }) => { if (!ranked) addLog((payload as { text: string }).text); })
+      .on("broadcast", { event: "turn" }, ({ payload }) => { if (ranked) return; mine.current.turn = asTurn(payload as Turn); setTurn(mine.current.turn); })
       .on("presence", { event: "sync" }, () => setOppHere(Object.keys(c.presenceState()).some((k) => k !== me.id)))
       // Someone (re)joined and said hello: send them this player's table and the turn without waiting for the next move.
-      .on("broadcast", { event: "hello" }, sendMine)
+      .on("broadcast", { event: "hello" }, () => { if (!ranked) sendMine(); })
       // The opponent acted: offer the answers this player has, or pass at once when there are none.
       .on("broadcast", { event: "chain" }, ({ payload }) => {
         if (!hitOut.current) setWaiting(false);
         const s = mine.current.side, t = mine.current.turn, p = payload as Chain;
         if (!s || !t) return;
         if (p.hit) setIncoming(p.hit);
-        if (responses(everyAction(s, t, me.id, infoOf), p.attack).length) setPrompt(p);
+        if (responses(everyAction(s, t, me.id, infoOf, undefined, p.hit), p.attack).length) setPrompt(p);
         else { if (p.hit) land(p.hit); void c.send({ type: "broadcast", event: "pass", payload: {} }); }
       })
       .on("broadcast", { event: "pass" }, () => { if (!hitOut.current) setWaiting(false); })
@@ -118,20 +152,26 @@ export function Table({ cards }: { cards: Card[] }) {
         const from = (payload as { counterattack?: Zone[] }).counterattack, s = mine.current.side;
         if (from?.length && s) { const r = counterattacked(s, from, infoOf); apply(r.next, r.text); }
       })
-      .subscribe((status) => { if (status === "SUBSCRIBED") { void c.track({ name: me.name }); void c.send({ type: "broadcast", event: "hello", payload: {} }); sendMine(); } });
+      .subscribe((status) => { if (status === "SUBSCRIBED") { void c.track({ name: me.name }); void c.send({ type: "broadcast", event: "hello", payload: {} }); if (ranked) void server("GET"); else sendMine(); } });
     ch.current = c;
     return () => { ch.current = null; stopBot?.(); if (cpu) void c.unsubscribe(); else void supabase!.removeChannel(c); };
   }, [code, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const setTurnTo = (t: Turn, text?: string) => {
+  const setTurnTo = (t: Turn, text?: string, mv?: Move) => {
+    if (ranked) { if (mv) play(mv); return; }
     mine.current.turn = t; setTurn(t); send("turn", t);
     if (text) { const line = `${me!.name} ${text}`; addLog(line); send("log", { text: line }); }
   };
   // Tells the opponent what happened so they get a chance to answer; play waits until they answer or pass.
-  const offer = (text: string, attack = false, hit?: Hit) => { if (!oppHere) return; send("chain", { by: me!.name, text, attack, hit }); setWaiting(true); };
-  const goPhase = (t: Turn, phase: Phase) => { setTurnTo({ ...t, phase, atk: 0 }, `moved to the ${PHASE[phase]}`); if (phase === "attack") offer(`moved to the ${PHASE[phase]}`); };
-  const endTurn = (t: Turn, oppId: string) => setTurnTo({ id: oppId, phase: "start", n: t.n + 1, atk: 0 }, "ended their turn");
-  const standDraw = (s: Side, t: Turn) => { const st = standAll(s); apply({ ...(st.zones.deck.length ? draw(st) : st), used: { ...usedOf(st, t.n), drew: true } }, "stood their cards and drew"); };
+  // Ranked: only once the server has the move, so the opponent's answer can't reach it first.
+  const offer = (text: string, attack = false, hit?: Hit) => {
+    if (!oppHere) return;
+    setWaiting(true);
+    void queue.current.then(() => send("chain", { by: me!.name, text, attack, hit }));
+  };
+  const goPhase = (t: Turn, phase: Phase) => { setTurnTo({ ...t, phase, atk: 0 }, `moved to the ${PHASE[phase]}`, { t: "phase", to: phase }); if (phase === "attack") offer(`moved to the ${PHASE[phase]}`); };
+  const endTurn = (t: Turn, oppId: string) => setTurnTo({ id: oppId, phase: "start", n: t.n + 1, atk: 0 }, "ended their turn", { t: "end" });
+  const standDraw = (s: Side, t: Turn) => { const st = standAll(s); apply({ ...(st.zones.deck.length ? draw(st) : st), used: { ...usedOf(st, t.n), drew: true } }, "stood their cards and drew", { t: "standDraw" }); };
 
   // An answer the opponent never gives (closed tab, old page) must not freeze the game.
   // An attack can go through several counters, so allow a minute.
@@ -139,20 +179,22 @@ export function Table({ cards }: { cards: Card[] }) {
   // Auto phases: stand & draw at the start, and move on once the turn player has nothing left to play in this phase.
   const oppId = Object.keys(tables).find((id) => id !== me?.id);
   useEffect(() => {
-    if (!auto || !side || !turn || !me || turn.id !== me.id || waiting || prompt || !oppId) return;
+    // Not while a card's menu is open: the player is about to do something in this phase.
+    if (!auto || !side || !turn || !me || turn.id !== me.id || waiting || prompt || pick || !oppId) return;
     if (lost(publicSide(side, me.id, me.name)) || (tables[oppId] && lost(tables[oppId]))) return; // game over
     const all = everyAction(side, turn, me.id, infoOf, tables[oppId]?.zones);
     const next = PHASES[PHASES.indexOf(turn.phase) + 1];
     const go = turn.phase === "start" && !usedOf(side, turn.n).drew ? () => standDraw(side, turn)
       : canPlay(all) ? null : next ? () => goPhase(turn, next) : () => endTurn(turn, oppId);
     if (!go) return;
-    const t = setTimeout(go, 1200);
+    const t = setTimeout(() => { if (!busy.current) go(); }, 1200);
     return () => clearTimeout(t);
-  }, [auto, side, turn, waiting, prompt, oppId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [auto, side, turn, waiting, prompt, pick, oppId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!supabase && !cpu) return <p className="text-zinc-400">Online play isn&apos;t set up on this copy of the site.</p>;
   if (!code) return <p className="text-zinc-400">No room chosen. <Link href="/play" className="text-amber-300 hover:underline">Back to Play</Link>.</p>;
   if (!me) return null;
+  if (ranked && me.id.startsWith("g-")) return <p className="text-zinc-400"><Link href="/login" className="text-amber-300 hover:underline">Sign in</Link> to play ranked games.</p>;
 
   const nameOf = (no: string) => byNumber.get(no)?.name ?? no;
   const others = Object.values(tables).filter((t) => t.id !== me.id).sort((a, b) => a.id.localeCompare(b.id));
@@ -178,7 +220,7 @@ export function Table({ cards }: { cards: Card[] }) {
           </div>
           <aside className="space-y-2">
             {view && <Viewer view={view} side={null} opp={tables[view.id ?? ""] ?? null} cardOf={cardOf} close={() => setView(null)} choose={() => {}} />}
-            <LogChat log={log} me={me.name} chat={chat} setChat={setChat} say={(line) => { addLog(line); send("log", { text: line }); }} />
+            <LogChat log={log} me={me.name} chat={chat} setChat={setChat} say={(line) => { if (ranked) { play({ t: "say", text: line.slice(me.name.length + 2) }); return; } addLog(line); send("log", { text: line }); }} />
           </aside>
         </div>
       </div>
@@ -191,7 +233,9 @@ export function Table({ cards }: { cards: Card[] }) {
     const usable = decks.filter((d) => d.flag && d.buddy && Object.keys(d.cards).length);
     return (
       <div className="max-w-2xl space-y-4">
-        <h1 className="text-2xl font-bold">{cpu ? "Practice against the computer" : `Game room ${code}`}</h1>
+        <h1 className="text-2xl font-bold">{cpu ? "Practice against the computer" : ranked ? "Ranked game" : `Game room ${code}`}</h1>
+        {ranked && <p className="text-sm text-zinc-400">The server deals the cards and checks every move. Your deck must pass every deck rule. Card-effect moves are allowed and marked in the log for both players.</p>}
+        {ranked && log.at(-1)?.startsWith("⚠") && <p role="alert" className="text-sm text-rose-400">{log.at(-1)!.slice(2)}</p>}
         {cpu && <p className="text-sm text-zinc-400">The computer plays a random starter deck by the same rules. It doesn&apos;t read card text, so it plays simply.</p>}
         <div className="flex flex-wrap items-center gap-2 text-sm" hidden={cpu}>
           <span className="text-zinc-400">Invite a friend with this link:</span>
@@ -199,7 +243,7 @@ export function Table({ cards }: { cards: Card[] }) {
           <span role="status" className={oppHere ? "text-emerald-300" : "text-zinc-500"}>{oppHere ? `${others[0]?.name ?? "Your opponent"} is here` : "Waiting for an opponent…"}</span>
           {!oppHere && <Link href="/play" className="text-amber-300 hover:underline">Opponent not arriving? Back to Quick match</Link>}
         </div>
-        {saved && <button className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-black" onClick={() => apply(JSON.parse(saved) as Side, "is back at the table")}>Resume your game</button>}
+        {saved && !ranked && <button className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-black" onClick={() => apply(JSON.parse(saved) as Side, "is back at the table")}>Resume your game</button>}
         {full && <p className="text-sm text-zinc-300">{others.map((t) => t.name).join(" and ")} are already playing here.</p>}
         <button className={btn} onClick={() => setWatching(true)}>Watch this room</button>
         {!full && <h2 className="font-semibold">Or choose a deck to play</h2>}
@@ -210,7 +254,7 @@ export function Table({ cards }: { cards: Card[] }) {
             return (
               <li key={d.id}>
                 <button className="w-full rounded-lg border border-zinc-800 bg-zinc-900 p-3 text-left hover:border-amber-400"
-                  onClick={() => apply(newSide(d, Math.random), "is ready")}>
+                  onClick={() => apply(newSide(d, Math.random), "is ready", { t: "ready", deck: d })}>
                   <div className="font-medium">{d.name}</div>
                   <div className={`text-xs ${bad.length ? "text-amber-300" : "text-emerald-400"}`}>{bad.length ? bad.map((c) => c.text).join(" · ") : "Passes every deck rule"}</div>
                 </button>
@@ -224,7 +268,7 @@ export function Table({ cards }: { cards: Card[] }) {
 
   const doMove = (p: Pick, to: Zone, where: "top" | "bottom" = "top") => {
     const c = side.zones[p.zone][p.i];
-    apply(move(side, p.zone, p.i, to, where), describe(nameOf(c.no), p.zone, to) + (where === "bottom" && SLOTS.includes(to as never) ? " (soul)" : "") + " (card effect)");
+    apply(move(side, p.zone, p.i, to, where), describe(nameOf(c.no), p.zone, to) + (where === "bottom" && SLOTS.includes(to as never) ? " (soul)" : "") + " (card effect)", { t: "move", zone: p.zone, i: p.i, to, where });
     setPick(null);
   };
   const choose = (p: Pick) => { setPick(p); setFreeMove(false); };
@@ -234,14 +278,15 @@ export function Table({ cards }: { cards: Card[] }) {
   const used = turn && usedOf(side, turn.n);
   // Link picks hold only while it's this player's attack phase and the cards still stand.
   const linkNow = myTurn && turn?.phase === "attack" ? linked.filter((a) => side.zones[a][0] && !side.zones[a][0].rest) : [];
-  const all = pick && turn ? actionsFor({ side, zone: pick.zone, i: pick.i, info: infoOf, turn, me: me.id, foe: opp?.zones, link: linkNow }).map((a) => ({ ...a, ...pick })) : [];
+  const all = pick && turn ? actionsFor({ side, zone: pick.zone, i: pick.i, info: infoOf, turn, me: me.id, foe: opp?.zones, link: linkNow, attack: incoming }).map((a) => ({ ...a, ...pick })) : [];
   // While answering the opponent, only counter-timing actions count.
   const rules = prompt ? responses(all, prompt.attack) : all;
-  const answers = prompt && turn ? responses(everyAction(side, turn, me.id, infoOf, opp?.zones), prompt.attack) : [];
+  const answers = prompt && turn ? responses(everyAction(side, turn, me.id, infoOf, opp?.zones, incoming), prompt.attack) : [];
   const act = (a: Action) => {
     if (a.link && pick) { setLink([...linkNow, pick.zone]); setPick(null); return; }
     if (a.attack) setLink([]);
-    apply(a.next, a.text);
+    const at = a as Action & Partial<Pick>; // actions from the picker and from the answer list both carry their card's place
+    apply(a.next, a.text, { t: "act", zone: at.zone!, i: at.i!, label: a.label, link: a.attack ? linkNow : undefined });
     if (a.attack && turn) setTurnTo({ ...turn, atk: turn.atk + 1 });
     setPick(null);
     if (a.hit && oppHere) hitOut.current = true;
@@ -251,7 +296,7 @@ export function Table({ cards }: { cards: Card[] }) {
   const nextPhase = turn && PHASES[PHASES.indexOf(turn.phase) + 1];
   const z = side.zones;
   // Mulligan is allowed once, before the player has done anything with their opening cards.
-  const over = lost(mePub) ? "lose" : opp && lost(opp) ? "win" : null;
+  const over = ranked ? (winner ? (winner === me.id ? "win" : "lose") : null) : lost(mePub) ? "lose" : opp && lost(opp) ? "win" : null;
   const fresh = !side.mulled && z.hand.length === 6 && z.gauge.length === 2 && !z.drop.length && FIELD.every((f) => !z[f].length);
 
   return (
@@ -261,8 +306,9 @@ export function Table({ cards }: { cards: Card[] }) {
         <span className={oppHere ? "text-emerald-300" : "text-zinc-500"}>{oppHere ? `${opp?.name ?? others[0]?.name ?? "Opponent"} connected` : "Opponent not connected"}</span>
         <span className="font-semibold text-amber-300">{turn ? `${myTurn ? "Your turn" : `${who(turn.id)}'s turn`} · ${PHASE[turn.phase]}` : "No one has started"}</span>
         <div className="ml-auto flex flex-wrap gap-2">
-          {!turn && opp && <button className={btn} onClick={() => { const first = coin() ? me.id : opp.id; setTurnTo({ id: first, phase: "start", n: 1, atk: 0 }, `rolled: ${first === me.id ? me.name : opp.name} goes first`); }}>Roll for first turn</button>}
+          {!turn && opp && <button className={btn} onClick={() => { const first = coin() ? me.id : opp.id; setTurnTo({ id: first, phase: "start", n: 1, atk: 0 }, `rolled: ${first === me.id ? me.name : opp.name} goes first`, { t: "roll" }); }}>Roll for first turn</button>}
           {!cpu && <button className={btn} onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy room link</button>}
+          {ranked && turn && !over && <button className={btn} onClick={() => { if (confirm("Concede this ranked game? It counts as a loss.")) play({ t: "concede" }); }}>Concede</button>}
           <button className={btn} onClick={() => { if (confirm("Leave this game? Your table here is cleared.")) { sessionStorage.removeItem(key); send("log", { text: `${me.name} left the table` }); send("leave", { id: me.id }); router.push("/play"); } }}>Leave</button>
         </div>
       </div>
@@ -270,7 +316,7 @@ export function Table({ cards }: { cards: Card[] }) {
       {over && (
         <div role="status" className={`rounded-lg border-2 p-3 text-center ${over === "win" ? "border-amber-400 bg-amber-400/10" : "border-rose-500 bg-rose-500/10"}`}>
           <div className="text-2xl font-black">{over === "win" ? "You win!" : `${opp?.name ?? "Your opponent"} wins`}</div>
-          <div className="text-sm text-zinc-400">{over === "win" ? (opp && opp.life <= 0 ? `${opp.name} has no life left.` : `${opp?.name} has no cards left in their deck.`) : side.life <= 0 ? "You have no life left." : "You have no cards left in your deck."}</div>
+          <div className="text-sm text-zinc-400">{!lost(mePub) && !(opp && lost(opp)) ? (over === "win" ? `${opp?.name ?? "Your opponent"} conceded.` : "You conceded.") : over === "win" ? (opp && opp.life <= 0 ? `${opp.name} has no life left.` : `${opp?.name} has no cards left in their deck.`) : side.life <= 0 ? "You have no life left." : "You have no cards left in your deck."}</div>
         </div>
       )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -279,8 +325,8 @@ export function Table({ cards }: { cards: Card[] }) {
             : <p className="rounded-lg border border-dashed border-zinc-800 p-6 text-center text-sm text-zinc-500">The opponent&apos;s table shows here once they pick a deck.</p>}
           <Board p={mePub} mine cardOf={cardOf} onCard={(zone, i) => choose({ zone, i })} onZone={(z) => setView({ who: "me", zone: z })}
             extra={<>
-              <button className={btn} onClick={() => apply({ ...side, life: side.life - 1 }, `life → ${side.life - 1}`)} aria-label="Lose 1 life">−</button>
-              <button className={btn} onClick={() => apply({ ...side, life: side.life + 1 }, `life → ${side.life + 1}`)} aria-label="Gain 1 life">+</button>
+              <button className={btn} onClick={() => apply({ ...side, life: side.life - 1 }, `life → ${side.life - 1}`, { t: "effect", op: "lifeDown" })} aria-label="Lose 1 life">−</button>
+              <button className={btn} onClick={() => apply({ ...side, life: side.life + 1 }, `life → ${side.life + 1}`, { t: "effect", op: "lifeUp" })} aria-label="Gain 1 life">+</button>
             </>} />
 
           {turn && myTurn && (
@@ -319,20 +365,20 @@ export function Table({ cards }: { cards: Card[] }) {
             <div role="alertdialog" aria-label="Attack on you" className="fixed inset-x-2 bottom-2 z-30 flex flex-wrap items-center gap-2 rounded-lg border-2 border-rose-500 bg-rose-950 p-2 text-sm shadow-2xl lg:static lg:bg-rose-950/40 lg:shadow-none">
               <span>{incoming.name} ({incoming.power} power, {incoming.critical} critical) is attacking your {incoming.target === "fighter" ? "fighter" : `${LABEL[incoming.target]} monster`}.</span>
               <button className={`${btn} border-rose-400`} onClick={() => land(incoming)}>Resolve the attack</button>
-              <button className={btn} onClick={() => { setIncoming(null); apply(side, `nullified ${incoming.name}'s attack`); send("resolved", {}); }}>It was nullified</button>
+              <button className={btn} onClick={() => { setIncoming(null); apply(side, `nullified ${incoming.name}'s attack`, { t: "nullify" }); send("resolved", {}); }}>It was nullified</button>
             </div>
           )}
           {fieldSize(side, infoOf) > 3 && <p role="alert" className="rounded border border-amber-500/60 p-2 text-sm text-amber-300">Your monsters add up to more than size 3: put monsters into the drop until they fit (pick one, then Destroyed → drop).</p>}
 
-          {fresh && <div><button className={`${btn} border-amber-400 text-amber-300`} onClick={() => { if (confirm("Mulligan? Your hand and gauge go back, the deck is shuffled, and you get a new 6 cards and 2 gauge. Once per game.")) apply(mulligan(side, Math.random), "took a mulligan"); }}>Mulligan</button></div>}
+          {fresh && <div><button className={`${btn} border-amber-400 text-amber-300`} onClick={() => { if (confirm("Mulligan? Your hand and gauge go back, the deck is shuffled, and you get a new 6 cards and 2 gauge. Once per game.")) apply(mulligan(side, Math.random), "took a mulligan", { t: "mulligan" }); }}>Mulligan</button></div>}
           <details>
             <summary className="cursor-pointer text-xs text-zinc-400 hover:text-zinc-200">Tools for card effects (draw, gauge, search…)</summary>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(draw(side), "drew a card")}>Draw</button>
-            <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(move(side, "deck", 0, "gauge"), "put the top card of their deck into the gauge")}>Deck top → gauge</button>
-            <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(move(side, "deck", 0, "drop"), describe(nameOf(side.zones.deck[0].no), "deck", "drop"))}>Deck top → drop</button>
-            <button className={btn} disabled={!side.zones.gauge.length} onClick={() => apply(move(side, "gauge", 0, "drop"), "paid 1 gauge")}>Pay 1 gauge</button>
-            <button className={btn} onClick={() => apply(shuffleDeck(side, Math.random), "shuffled their deck")}>Shuffle deck</button>
+            <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(draw(side), "drew a card", { t: "effect", op: "draw" })}>Draw</button>
+            <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(move(side, "deck", 0, "gauge"), "put the top card of their deck into the gauge", { t: "effect", op: "deckGauge" })}>Deck top → gauge</button>
+            <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(move(side, "deck", 0, "drop"), describe(nameOf(side.zones.deck[0].no), "deck", "drop"), { t: "effect", op: "deckDrop" })}>Deck top → drop</button>
+            <button className={btn} disabled={!side.zones.gauge.length} onClick={() => apply(move(side, "gauge", 0, "drop"), "paid 1 gauge", { t: "effect", op: "payGauge" })}>Pay 1 gauge</button>
+            <button className={btn} onClick={() => apply(shuffleDeck(side, Math.random), "shuffled their deck", { t: "effect", op: "shuffle" })}>Shuffle deck</button>
             <button className={btn} onClick={() => { setView({ who: "me", zone: "deck" }); addLog("You are looking at your deck"); send("log", { text: `${me.name} is looking at their deck` }); }}>Search deck</button>
             <button className={btn} onClick={() => setView({ who: "me", zone: "gauge" })}>Look at gauge</button>
           </div>
@@ -371,14 +417,14 @@ export function Table({ cards }: { cards: Card[] }) {
                 {SLOTS.filter((z) => z !== pick.zone && side.zones[z].length).map((z) => <button key={`s-${z}`} className={btn} onClick={() => doMove(pick, z, "bottom")}>Soul of {LABEL[z]}</button>)}
                 <button className={btn} onClick={() => doMove(pick, "deck")}>Deck top</button>
                 <button className={btn} onClick={() => doMove(pick, "deck", "bottom")}>Deck bottom</button>
-                {FIELD.includes(pick.zone) && <button className={btn} onClick={() => { apply(toggleRest(side, pick.zone, pick.i), `${picked.rest ? "stood" : "rested"} ${nameOf(picked.no)} (card effect)`); setPick(null); }}>{picked.rest ? "Stand" : "Rest"}</button>}
+                {FIELD.includes(pick.zone) && <button className={btn} onClick={() => { apply(toggleRest(side, pick.zone, pick.i), `${picked.rest ? "stood" : "rested"} ${nameOf(picked.no)} (card effect)`, { t: "rest", zone: pick.zone, i: pick.i }); setPick(null); }}>{picked.rest ? "Stand" : "Rest"}</button>}
               </div>}
             </div>
           )}
 
           {view && <Viewer view={view} side={side} opp={opp} cardOf={cardOf} close={() => setView(null)} choose={(zone, i) => { choose({ zone, i }); setView(null); }} />}
 
-          <LogChat log={log} me={me.name} chat={chat} setChat={setChat} say={(line) => { addLog(line); send("log", { text: line }); }} />
+          <LogChat log={log} me={me.name} chat={chat} setChat={setChat} say={(line) => { if (ranked) { play({ t: "say", text: line.slice(me.name.length + 2) }); return; } addLog(line); send("log", { text: line }); }} />
         </aside>
       </div>
     </div>
