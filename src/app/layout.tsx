@@ -19,6 +19,12 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#09090b" };
 
+// Each card game gets its own site; this picker links between them. Add a game's url when its site is live.
+const GAMES: { name: string; url?: string; current?: boolean }[] = [
+  { name: "Buddyfight", current: true },
+  { name: "Vanguard" },
+];
+
 const NAV = [["/start", "Start here"], ["/packs", "Packs"], ["/collection", "Collection"], ["/decks", "My decks"], ["/decks/public", "Public decks"], ["/play", "Play"], ["/friends", "Friends"], ["/cards", "Card list"]];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -29,6 +35,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur">
           <nav className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-2 sm:gap-x-5 sm:py-3">
             <Link href="/" className="kd-logo shrink-0 font-display text-xl font-extrabold tracking-tight"><ShinyText text="KittyDecks" color="#fcd34d" shineColor="#fffbeb" speed={3} delay={4} /></Link>
+            <details className="relative shrink-0 text-sm">
+              <summary className="cursor-pointer list-none rounded-full border border-zinc-700 px-2.5 py-1 text-zinc-200 hover:border-zinc-500" aria-label="Choose a card game">
+                Buddyfight <span aria-hidden>▾</span>
+              </summary>
+              <ul className="absolute left-0 top-full z-40 mt-2 w-48 rounded-lg border border-zinc-700 bg-zinc-900 p-1 shadow-xl">
+                {GAMES.map((g) => (
+                  <li key={g.name}>
+                    {g.current ? (
+                      <span aria-current="page" className="block rounded px-3 py-2 font-semibold text-amber-300">✓ {g.name}</span>
+                    ) : g.url ? (
+                      <a href={g.url} className="block rounded px-3 py-2 text-zinc-200 hover:bg-zinc-800">{g.name}</a>
+                    ) : (
+                      <span aria-disabled="true" className="block rounded px-3 py-2 text-zinc-500">{g.name} <span className="text-xs">· coming soon</span></span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
             {/* phones: one row that scrolls sideways instead of wrapping */}
             <div className="kd-noscroll relative flex min-w-0 flex-1 gap-x-4 overflow-x-auto whitespace-nowrap py-1 sm:flex-wrap sm:gap-x-5 sm:overflow-visible">
               {NAV.map(([href, label]) => (
