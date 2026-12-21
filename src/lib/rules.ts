@@ -11,6 +11,7 @@ export type Info = {
   name: string; type: string; size?: number; power?: number; critical?: number; defense?: number;
   attrs?: string[]; k?: string[]; lifelink?: number; call?: Cost; cast?: Cost; equip?: Cost;
   when?: string[]; // "You may only cast this card ..." limits, from scripts/build-meta.mjs whenOf()
+  fx?: import("./ai.ts").Fx[]; // simple effects the computer carries out itself, from fxOf()
 };
 // What this player has used up this turn (reset when the turn number changes).
 export type Used = { n: number; drew?: boolean; charged?: boolean; eqc?: boolean; attacks: number; restood: Record<number, number> };
@@ -215,9 +216,9 @@ export function actionsFor(ctx: Ctx): Action[] {
 
 export type Found = Action & { zone: Zone; i: number };
 // Every action the player could take right now, across all their cards.
-export function everyAction(side: Side, turn: Turn | null, me: string, info: Ctx["info"], foe?: Ctx["foe"], attack?: Hit | null): Found[] {
+export function everyAction(side: Side, turn: Turn | null, me: string, info: Ctx["info"], foe?: Ctx["foe"], attack?: Hit | null, link?: Zone[]): Found[] {
   const zones: Zone[] = ["hand", ...SLOTS, "set", "drop"];
-  return zones.flatMap((zone) => side.zones[zone].flatMap((_, i) => actionsFor({ side, zone, i, info, turn, me, foe, attack }).map((a) => ({ ...a, zone, i }))));
+  return zones.flatMap((zone) => side.zones[zone].flatMap((_, i) => actionsFor({ side, zone, i, info, turn, me, foe, attack, link }).map((a) => ({ ...a, zone, i }))));
 }
 // Something the turn player can still do on their own, so their phase should not move on by itself.
 // Counter-timing plays don't count: they stay usable in later phases (and on the opponent's turn), so they must not hold up the turn.

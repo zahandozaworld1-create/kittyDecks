@@ -53,6 +53,54 @@ export function whenOf(ability) {
   return [...new Set(out)];
 }
 
+// Simple effects the computer can carry out itself: draw, charge from the deck, gain life, search the deck, nullify an attack.
+// on: "cast" for a spell's or impact's own text, "enter" for "When this card enters the field". A sentence is used only when
+// every clause in it is understood; anything after an "if" is dropped (the computer skips bonus conditions).
+const NUM = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, the: 1 };
+const count = (w) => NUM[w?.toLowerCase()] ?? (/^\d+$/.test(w ?? "") ? Number(w) : undefined);
+export function fxOf(ability, type) {
+  const out = [];
+  for (let seg of ability.split(/<br\s*\/?>|\n/i)) {
+    seg = plain(seg).replace(/\{\{\s*(Counter|Once|Reminder)[^}]*\}\}/gi, "").trim();
+    if (!seg || /\{\{|^\s*•|^you may only|^"[^"]*"\s*$/i.test(seg)) continue; // costs, [Act], keywords, choose-one bullets
+    seg = seg.replace(/^"[^"]*"\s*/, ""); // an ability's own name in quotes
+    let on = /^(spell|impact)$/i.test(type) ? "cast" : null;
+    const enter = seg.match(/^when this card (?:enters the field|is called|is put on the field)[^,]*,\s*/i);
+    if (enter) { on = "enter"; seg = seg.slice(enter[0].length); }
+    else if (/^(when|during|at the|if|for|each|this card|all|your|the)\b/i.test(seg)) continue; // triggers and lasting effects
+    if (!on) continue;
+    seg = seg.split(/[,.]?\s*\b(?:then, if|and if|if|for each|equal to|unless|instead)\b/i)[0];
+    const fx = { on };
+    let ok = true, searched = false;
+    for (let c of seg.split(/[,.!;]|\band\b|\bthen\b/i).map((t) => t.trim().replace(/^(?:you may |then |also )/i, "")).filter(Boolean)) {
+      let m;
+      if ((m = c.match(/^draw (a|an|one|two|three|four|\d+) cards?$/i))) fx.draw = (fx.draw ?? 0) + count(m[1]);
+      else if ((m = c.match(/^put (?:the top(?: card)?|the top (\w+) cards|(\w+) cards? from the top|the top (\w+) cards? from the top) of your deck into (?:your|the) gauge$/i)))
+        fx.gauge = (fx.gauge ?? 0) + (count(m[1] ?? m[2] ?? m[3]) ?? 1);
+      else if ((m = c.match(/^(?:you )?gain (\w+) life$/i)) && count(m[1])) fx.life = (fx.life ?? 0) + count(m[1]);
+      else if (/^nullify the attack$/i.test(c)) fx.nullify = true;
+      else if ((m = c.match(/^search your deck for up to (one|two|three) (.+)$/i))) {
+        const t = m[2];
+        const s = { n: count(m[1]) };
+        const attrs = [...t.matchAll(/[<《]([^>》]+)[>》]/g)].map((x) => x[1].trim());
+        const name = t.match(/[<《]([^>》]+)[>》] in its card name/i);
+        if (name) s.name = name[1].trim(); else if (attrs.length) s.attrs = attrs;
+        const types = [...t.matchAll(/\b(monster|item|spell|impact)s?\b/gi)].map((x) => x[1][0].toUpperCase() + x[1].slice(1).toLowerCase());
+        if (types.length) s.types = [...new Set(types)];
+        const size = t.match(/size (\d)/i); if (size) s.size = Number(size[1]);
+        if (!s.name && !s.attrs && !s.types) { ok = false; break; }
+        fx.search = s; searched = true;
+      } else if (searched && /^(?:show (?:it|them) to your opponent|put (?:it|them) into your hand|shuffle your deck|reveal (?:it|them))$/i.test(c)) continue;
+      else if (/^this card cannot be nullified$/i.test(c)) continue;
+      // An extra the computer can't carry out (like destroying an opponent's card) is just skipped: that only weakens it.
+      // A cost or a step on its own cards (discard, pay, destroy its own monster) is not, so the whole sentence is dropped.
+      else if (/your (?:field|hand|drop|soul)|drop zone|discard|\bpay\b|\brest\b|you take|return|from your field|change the target/i.test(c)) { ok = false; break; }
+    }
+    if (ok && Object.keys(fx).length > 1) out.push(fx);
+  }
+  return out;
+}
+
 export function metaOf(w) {
   const ab = abilityOf(w);
   const k = [];
@@ -74,6 +122,8 @@ export function metaOf(w) {
   const attrs = [...w.matchAll(/\|\s*attribute\d*\s*=([^\n]*)/g)].map((m) => m[1].replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1").trim()).filter(Boolean);
   const out = { size: num(field(w, "size")), power: num(field(w, "power")), critical: num(field(w, "critical")), defense: num(field(w, "defense")), attrs, k };
   if (lifelink) out.lifelink = lifelink;
+  const fx = fxOf(ab, field(w, "type"));
+  if (fx.length) out.fx = fx;
   const when = whenOf(ab);
   if (when.length) out.when = when;
   for (const [key, name] of [["call", "Call Cost"], ["cast", "Cast Cost"], ["equip", "Equip Cost"]]) { const c = cost(name); if (c) out[key] = c; }

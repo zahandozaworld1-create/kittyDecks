@@ -15,7 +15,10 @@ import { PHASES, actionsFor, canPlay, counterattacked, everyAction, fieldSize, l
 import meta from "@/data/meta.json";
 import starters from "@/data/starters.json";
 import { localChannel } from "@/lib/localRoom";
-import { startBot } from "@/lib/bot";
+import { startBot, type BotSave } from "@/lib/bot";
+import { loadHabits, recorder } from "@/lib/habits";
+import { fromRow, type Row } from "@/lib/decks";
+import type { Deck } from "@/lib/deck";
 import { useMe } from "../me";
 import { useRating } from "../Leaderboard";
 import type { Move } from "@/lib/match";
@@ -35,6 +38,10 @@ type Pick = { zone: Zone; i: number };
 // Something the opponent just did that this player may answer.
 type Chain = { by: string; text: string; attack: boolean; hit?: Hit };
 type View = { who: "me" | "opp"; zone: Zone; id?: string } | null;
+// The computer's deck and game, kept per practice room so a reload doesn't deal it a new deck.
+type BotStored = { deck: Deck; save?: BotSave };
+const starterDeck = (s: (typeof starters)[number]): Deck => ({ id: `starter-${s.id}`, name: s.name, flag: s.flag, buddy: s.buddy, cards: s.cards as unknown as Record<string, number>, updated: 0 });
+const readBot = (key: string): BotStored | null => { try { return JSON.parse(sessionStorage.getItem(key) ?? "null"); } catch { return null; } };
 
 export function Table({ cards }: { cards: Card[] }) {
   const byNumber = useMemo(() => new Map(cards.map((c) => [c.number, c])), [cards]);
@@ -48,6 +55,11 @@ export function Table({ cards }: { cards: Card[] }) {
   const { decks } = useDecks();
   const key = `kittydecks.game.${code}`;
   const saved = useSyncExternalStore(never, () => (code ? sessionStorage.getItem(key) : null), () => null);
+  const botKey = `kittydecks.cpu.${code}`;
+  const botStored = useSyncExternalStore(never, () => (cpu ? sessionStorage.getItem(botKey) : null), () => null);
+  const [botDeck, setBotDeck] = useState<Deck | null>(null); // the player's pick for the computer, before the game starts
+  const [publicDecks, setPublicDecks] = useState<Deck[]>([]);
+  const rec = useRef<ReturnType<typeof recorder> | null>(null); // this player's moves, for the computer to learn from
 
   const [side, setSide] = useState<Side | null>(null);
   const [tables, setTables] = useState<Record<string, PublicSide>>({}); // everyone else's table, by player id
@@ -122,8 +134,17 @@ export function Table({ cards }: { cards: Card[] }) {
     // A "cpu-" room is played in this browser against the computer; any other room is shared through Supabase.
     const c = cpu ? localChannel(code, me.id) as unknown as RealtimeChannel
       : supabase!.channel(`kd-room-${code}`, { config: { presence: { key: me.id }, broadcast: { self: false } } });
-    const pick = starters[Math.floor(Math.random() * starters.length)];
-    const stopBot = cpu ? startBot(localChannel(code, "cpu"), { id: "cpu", name: pick.name, flag: pick.flag, buddy: pick.buddy, cards: pick.cards as unknown as Record<string, number>, updated: 0 }, infoOf) : null;
+    let stopBot: (() => void) | null = null;
+    if (cpu) {
+      let st = readBot(botKey);
+      // A new pick replaces the computer's deck only before the game has started.
+      if (!st || (botDeck && st.deck.id !== botDeck.id && !st.save?.turn)) st = { deck: botDeck ?? starterDeck(starters[Math.floor(Math.random() * starters.length)]) };
+      const deck = st.deck;
+      const write = (x: BotStored) => { try { sessionStorage.setItem(botKey, JSON.stringify(x)); } catch { /* storage full */ } };
+      write(st);
+      const names = [...new Set([deck.flag, deck.buddy, ...Object.keys(deck.cards)].flatMap((no) => (no ? [infoOf(no).name] : [])))];
+      stopBot = startBot(localChannel(code, "cpu"), deck, infoOf, { saved: st.save, save: (save) => write({ deck, save }), habits: loadHabits(supabase, newSide(deck, Math.random), names) });
+    }
     const sendMine = () => {
       const s = mine.current.side;
       if (s) void c.send({ type: "broadcast", event: "state", payload: publicSide(s, me.id, me.name) });
@@ -156,7 +177,16 @@ export function Table({ cards }: { cards: Card[] }) {
       .subscribe((status) => { if (status === "SUBSCRIBED") { void c.track({ name: me.name }); void c.send({ type: "broadcast", event: "hello", payload: {} }); if (ranked) void server("GET"); else sendMine(); } });
     ch.current = c;
     return () => { ch.current = null; stopBot?.(); if (cpu) void c.unsubscribe(); else void supabase!.removeChannel(c); };
-  }, [code, me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [code, me?.id, botDeck?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Practice: the computer can also play a deck someone shared.
+  useEffect(() => {
+    if (!cpu || !supabase) return;
+    void supabase.from("decks").select("*").eq("public", true).order("updated_at", { ascending: false }).limit(30)
+      .then(({ data }) => setPublicDecks(((data ?? []) as Row[]).map(fromRow).filter((d) => d.flag && d.buddy)));
+  }, [cpu]);
+  // Send this player's moves off when they leave the page.
+  useEffect(() => { const f = () => rec.current?.flush(); addEventListener("pagehide", f); return () => { removeEventListener("pagehide", f); f(); }; }, []);
 
   const setTurnTo = (t: Turn, text?: string, mv?: Move) => {
     if (ranked) { if (mv) play(mv); return; }
@@ -171,7 +201,7 @@ export function Table({ cards }: { cards: Card[] }) {
     void queue.current.then(() => send("chain", { by: me!.name, text, attack, hit }));
   };
   const goPhase = (t: Turn, phase: Phase) => { setTurnTo({ ...t, phase, atk: 0 }, `moved to the ${PHASE[phase]}`, { t: "phase", to: phase }); if (phase === "attack") offer(`moved to the ${PHASE[phase]}`); };
-  const endTurn = (t: Turn, oppId: string) => setTurnTo({ id: oppId, phase: "start", n: t.n + 1, atk: 0 }, "ended their turn", { t: "end" });
+  const endTurn = (t: Turn, oppId: string) => { rec.current?.flush(); setTurnTo({ id: oppId, phase: "start", n: t.n + 1, atk: 0 }, "ended their turn", { t: "end" }); };
   const standDraw = (s: Side, t: Turn) => { const st = standAll(s); apply({ ...(st.zones.deck.length ? draw(st) : st), used: { ...usedOf(st, t.n), drew: true } }, "stood their cards and drew", { t: "standDraw" }); };
 
   // An answer the opponent never gives (closed tab, old page) must not freeze the game.
@@ -238,7 +268,28 @@ export function Table({ cards }: { cards: Card[] }) {
         <h1 className="text-2xl font-bold">{cpu ? "Practice against the computer" : ranked ? "Ranked game" : `Game room ${code}`}</h1>
         {ranked && <p className="text-sm text-zinc-400">The server deals the cards and checks every move. Your deck must pass every deck rule. Card-effect moves are allowed and marked in the log for both players.</p>}
         {ranked && log.at(-1)?.startsWith("⚠") && <p role="alert" className="text-sm text-rose-400">{log.at(-1)!.slice(2)}</p>}
-        {cpu && <p className="text-sm text-zinc-400">The computer plays a random starter deck by the same rules. It doesn&apos;t read card text, so it plays simply.</p>}
+        {cpu && (() => {
+          const current = botDeck ?? (botStored ? (JSON.parse(botStored) as BotStored).deck : null);
+          const choices = [...starters.map(starterDeck), ...usable, ...publicDecks];
+          return (
+            <div className="space-y-2 text-sm">
+              <p className="text-zinc-400">
+                The computer plays by the same rules. It builds the board players build with its deck, digs with its draw and search spells,
+                and keeps a counter ready. It learns from every game people play with that deck.
+              </p>
+              <label className="flex flex-wrap items-center gap-2">
+                <span className="text-zinc-300">The computer&apos;s deck</span>
+                <select className="min-w-0 max-w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1" value={current?.id ?? ""}
+                  onChange={(e) => { const d = choices.find((x) => x.id === e.target.value); if (d) setBotDeck(d); }}>
+                  {current && !choices.some((x) => x.id === current.id) && <option value={current.id}>{current.name}</option>}
+                  <optgroup label="Starter decks">{starters.map(starterDeck).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>
+                  {usable.length > 0 && <optgroup label="Your decks">{usable.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</optgroup>}
+                  {publicDecks.length > 0 && <optgroup label="Public decks">{publicDecks.map((d) => <option key={`p-${d.id}`} value={d.id}>{d.name}</option>)}</optgroup>}
+                </select>
+              </label>
+            </div>
+          );
+        })()}
         <div className="flex flex-wrap items-center gap-2 text-sm" hidden={cpu}>
           <span className="text-zinc-400">Invite a friend with this link:</span>
           <button className={btn} onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true)).catch(() => {})}>{copied ? "Copied" : "Copy link"}</button>
@@ -288,6 +339,8 @@ export function Table({ cards }: { cards: Card[] }) {
     if (a.link && pick) { setLink([...linkNow, pick.zone]); setPick(null); return; }
     if (a.attack) setLink([]);
     const at = a as Action & Partial<Pick>; // actions from the picker and from the answer list both carry their card's place
+    const played = at.zone && side.zones[at.zone][at.i!];
+    if (played && turn) (rec.current ??= recorder(supabase)).add(side, nameOf(played.no), a.label, turn.n, !!prompt);
     apply(a.next, a.text, { t: "act", zone: at.zone!, i: at.i!, label: a.label, link: a.attack ? linkNow : undefined });
     if (a.attack && turn) setTurnTo({ ...turn, atk: turn.atk + 1 });
     setPick(null);
@@ -311,7 +364,7 @@ export function Table({ cards }: { cards: Card[] }) {
           {!turn && opp && <button className={btn} onClick={() => { const first = coin() ? me.id : opp.id; setTurnTo({ id: first, phase: "start", n: 1, atk: 0 }, `rolled: ${first === me.id ? me.name : opp.name} goes first`, { t: "roll" }); }}>Roll for first turn</button>}
           {!cpu && <button className={btn} onClick={() => navigator.clipboard?.writeText(link).catch(() => {})}>Copy room link</button>}
           {ranked && turn && !over && <button className={btn} onClick={() => { if (confirm("Concede this ranked game? It counts as a loss.")) play({ t: "concede" }); }}>Concede</button>}
-          <button className={btn} onClick={() => { if (confirm("Leave this game? Your table here is cleared.")) { sessionStorage.removeItem(key); send("log", { text: `${me.name} left the table` }); send("leave", { id: me.id }); router.push("/play"); } }}>Leave</button>
+          <button className={btn} onClick={() => { if (confirm("Leave this game? Your table here is cleared.")) { sessionStorage.removeItem(key); sessionStorage.removeItem(botKey); send("log", { text: `${me.name} left the table` }); send("leave", { id: me.id }); router.push("/play"); } }}>Leave</button>
         </div>
       </div>
 
