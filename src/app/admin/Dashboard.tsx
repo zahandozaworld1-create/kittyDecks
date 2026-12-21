@@ -1,9 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase, useUser } from "@/lib/supabase";
+import Player, { methodName } from "./Player";
 
 type Day = { day: string; views: number; visitors: number; signups: number };
+type PlayerRow = { id: string; username: string | null; joined: string; seen: string | null; method: string; cards: number; decks: number; rating: number | null };
 type Stats = {
+  players: PlayerRow[];
   accounts: number; new7: number; active7: number; providers: Record<string, number>; mobile: number | null; discord: number | null;
   daily: Day[]; pages: { path: string; views: number; visitors: number }[]; countries: { country: string; visitors: number }[];
   game: Record<"collectors" | "cards" | "starters" | "decks" | "publicDecks" | "matches" | "ranked" | "matches30" | "rated" | "friendships" | "cpuPlays", number>;
@@ -17,13 +20,26 @@ const countryName = (c: string) => { try { return c === "??" ? "Unknown" : regio
 export default function Dashboard() {
   const user = useUser();
   const [stats, setStats] = useState<Stats | "denied" | null>(null);
+  const [token, setToken] = useState("");
+  // The open player's id lives in the address (#player=<id>), so the phone's back button returns to the list.
+  const [player, setPlayer] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () => setPlayer(location.hash.match(/^#player=([0-9a-f-]{36})$/)?.[1] ?? null);
+    read();
+    addEventListener("hashchange", read);
+    return () => removeEventListener("hashchange", read);
+  }, []);
+  const open = (id: string) => { location.hash = `player=${id}`; scrollTo(0, 0); };
 
   useEffect(() => {
     if (!user || !supabase) return;
     let live = true;
     supabase.auth.getSession().then(async ({ data }) => {
-      const res = await fetch("/api/admin", { headers: { Authorization: `Bearer ${data.session?.access_token}` } });
-      if (live) setStats(res.ok ? await res.json() : "denied");
+      const t = data.session?.access_token ?? "";
+      const res = await fetch("/api/admin", { headers: { Authorization: `Bearer ${t}` } });
+      if (!live) return;
+      setToken(t);
+      setStats(res.ok ? await res.json() : "denied");
     });
     return () => { live = false; };
   }, [user]);
@@ -31,6 +47,7 @@ export default function Dashboard() {
   // Everyone but the owner sees the same "not found" as any missing page.
   if (!user || stats === "denied") return <p className="py-20 text-center text-zinc-400">This page could not be found.</p>;
   if (!stats) return <p className="py-20 text-center text-zinc-400" role="status">Loading…</p>;
+  if (player) return <Player key={player} id={player} token={token} open={open} back={() => history.back()} />;
 
   const today = stats.daily.at(-1);
   const sum = (k: keyof Omit<Day, "day">, last = 30) => stats.daily.slice(-last).reduce((a, d) => a + Number(d[k]), 0);
@@ -67,6 +84,8 @@ export default function Dashboard() {
         <Table title="Top pages, 30 days" head={["Page", "Views", "Visitors"]} rows={stats.pages.map((p) => [p.path, num(p.views), num(p.visitors)])} />
         <Table title="Countries, 30 days" head={["Country", "Visitors"]} rows={stats.countries.map((c) => [countryName(c.country), num(c.visitors)])} />
       </div>
+
+      <Players rows={stats.players} open={open} />
 
       <section aria-label="Playing" className="space-y-3">
         <h2 className="text-xl font-bold">Playing</h2>
@@ -139,6 +158,39 @@ function Table({ title, head, rows }: { title: string; head: string[]; rows: str
           <tbody>{rows.map((r) => <tr key={r[0]} className="border-t border-zinc-800">{r.map((c, i) => <td key={i} className={`py-1.5 ${i ? "text-right tabular-nums" : "break-all"}`}>{c}</td>)}</tr>)}</tbody>
         </table>
       )}
+    </section>
+  );
+}
+
+function Players({ rows, open }: { rows: PlayerRow[]; open: (id: string) => void }) {
+  const [q, setQ] = useState("");
+  const shown = rows.filter((r) => !q || (r.username ?? "").toLowerCase().includes(q.toLowerCase()) || r.id.startsWith(q));
+  const day = (d: string | null) => (d ? new Date(d).toLocaleDateString("en", { day: "numeric", month: "short" }) : "–");
+  return (
+    <section className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
+      <h2 className="text-lg font-bold">Players <span className="text-sm font-normal text-zinc-400">· {rows.length}</span></h2>
+      <input aria-label="Search players" placeholder="Search by username" value={q} onChange={(e) => setQ(e.target.value)}
+        className="my-3 w-full max-w-sm rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-white" />
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[36rem] text-sm">
+          <thead><tr className="text-zinc-400">
+            <th className="pb-1 text-left">Player</th><th className="pb-1 text-left">Signs in with</th><th className="pb-1 text-right">Cards</th>
+            <th className="pb-1 text-right">Decks</th><th className="pb-1 text-right">Rating</th><th className="pb-1 text-right">Joined</th><th className="pb-1 text-right">Last seen</th>
+          </tr></thead>
+          <tbody>{shown.map((r) => (
+            <tr key={r.id} className="border-t border-zinc-800">
+              <td className="py-1.5"><button onClick={() => open(r.id)} className="text-left text-amber-300 underline">{r.username ?? <span className="text-zinc-400">No username</span>}</button></td>
+              <td>{methodName(r.method)}</td>
+              <td className="text-right tabular-nums">{num(r.cards)}</td>
+              <td className="text-right tabular-nums">{num(r.decks)}</td>
+              <td className="text-right tabular-nums">{r.rating ?? "–"}</td>
+              <td className="text-right">{day(r.joined)}</td>
+              <td className="text-right">{day(r.seen)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      {shown.length === 0 && <p className="text-sm text-zinc-500">No players match.</p>}
     </section>
   );
 }
