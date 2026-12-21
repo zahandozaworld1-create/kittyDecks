@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect } from "react";
-import { supabase, useAccount } from "@/lib/supabase";
+import { supabase, useAccount, isUsernameEmail } from "@/lib/supabase";
 import { collectionStore, syncCollection } from "@/lib/collection";
 import { decksStore, syncDecks } from "@/lib/decks";
 
@@ -21,7 +21,7 @@ export default function Account() {
   };
   return (
     <span className="ml-auto flex items-center gap-3 text-sm text-zinc-400">
-      <Link href="/login" className="hidden hover:text-white sm:inline">{username ?? user.email}</Link>
+      <Link href="/login" className="hidden hover:text-white sm:inline">{username ?? (isUsernameEmail(user.email) ? "Account" : user.email)}</Link>
       <button onClick={signOut} className="text-zinc-300 hover:text-white">Sign out</button>
     </span>
   );

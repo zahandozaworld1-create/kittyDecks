@@ -30,7 +30,7 @@ export const currentUser = () => state.user;
 export const useAccount = () => useSyncExternalStore(subscribe, () => state, () => SERVER);
 export const useUser = () => useAccount().user;
 
-export const USERNAME = /^[A-Za-z0-9_]{3,24}$/;
+export { USERNAME, usernameEmail, isUsernameEmail } from "./names.ts";
 export async function setUsername(username: string) {
   const user = state.user;
   if (!supabase || !user) return "Sign in first.";
