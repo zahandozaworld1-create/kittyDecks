@@ -87,7 +87,7 @@ test("nothing is allowed before the first turn is rolled", () => {
   assert.deepEqual(labels(side({ hand: ["M2"], gauge: ["x"] }), "hand", 0, null), []);
 });
 
-test("responses: Counter cards answer anything; Soulguard and Counterattack only answer an attack", async () => {
+test("responses: Counter cards answer anything; Soulguard and Counterattack work by themselves", async () => {
   const { everyAction, responses, canPlay } = await import("../src/lib/rules.ts");
   const s = side({ hand: ["SC", "S"], left: ["M1", "x"] });
   const opp = turn("main", "opp");
@@ -107,7 +107,7 @@ test("attack targets and results: center guards the fighter, power vs defense, S
     .map((a) => `${a.label}${a.why ? " (no)" : ""}`).filter((l) => l.startsWith("Attack"));
   assert.deepEqual(atk({}), ["Attack fighter"]);
   assert.deepEqual(atk({ center: ["D"], left: ["G"] }), ["Attack Left: Guard", "Attack Center: Wall", "Attack fighter (no)"]);
-  const hit = { name: "Two", power: 5000, critical: 2 };
+  const hit = { name: "Two", power: 5000, critical: 2, from: ["center" as const] };
   assert.equal(resolveHit(side({}), { ...hit, target: "fighter" }, info2).next.life, 8);
   assert.equal(resolveHit(side({ center: ["D"] }), { ...hit, target: "center" }, info2).next.zones.center.length, 0, "5000 power destroys 5000 defense");
   assert.equal(resolveHit(side({ center: ["D"] }), { ...hit, power: 4000, target: "center" }, info2).next.zones.center.length, 1);
@@ -115,4 +115,31 @@ test("attack targets and results: center guards the fighter, power vs defense, S
   assert.deepEqual([sg.zones.left.length, sg.zones.drop.length], [1, 1], "Soulguard drops a soul instead");
   const pen = resolveHit(side({ center: ["D"] }), { ...hit, target: "center", penetrate: true }, info2).next;
   assert.deepEqual([pen.zones.center.length, pen.life], [0, 8]);
+});
+
+test("link attacks: picked cards attack together, power and critical add up, one attack", () => {
+  const s = side({ left: ["M2"], center: ["M1"], item: ["I"] });
+  const foe = side({ right: ["B"] }).zones;
+  const at = (zone: string, link: string[]) => actionsFor({ side: s, zone: zone as never, i: 0, info, turn: turn("attack"), me: "me", foe, link: link as never });
+  const start = at("left", []).find((a) => a.label === "Start a link attack")!;
+  assert.ok(start.link && start.next === s, "picking changes nothing yet");
+  const a = at("center", ["left"]).find((x) => x.label === "Link attack Right: Buddy")!;
+  assert.deepEqual([a.hit!.power, a.hit!.critical, a.hit!.from], [5000, 2, ["left", "center"]]);
+  assert.deepEqual([a.next.zones.left[0].rest, a.next.zones.center[0].rest, a.next.used!.attacks], [true, true, 1]);
+  assert.ok(at("item", ["left"]).find((x) => x.label === "Link attack fighter")!.why, "an item joins only while the center is empty");
+  assert.ok(!at("left", ["left"]).some((x) => x.attack), "a picked card can't be picked again");
+});
+
+test("Counterattack: the attacked monster survives, so every card that attacked it is destroyed", async () => {
+  const { resolveHit, counterattacked } = await import("../src/lib/rules.ts");
+  const INFO3: Record<string, Info> = { ...INFO, C: { name: "Spiky", type: "Monster", size: 1, defense: 6000, k: ["Counterattack"] }, CS: { name: "Spiky guard", type: "Monster", size: 1, defense: 1000, k: ["Counterattack", "Soulguard"] } };
+  const info3 = (no: string) => INFO3[no];
+  const hit = { name: "Two + One", power: 5000, critical: 2, target: "center" as const, from: ["left", "center"] as never };
+  assert.equal(resolveHit(side({ center: ["C"] }), hit, info3).counterattack, true, "kept by defense");
+  assert.equal(resolveHit(side({ center: ["CS", "x"] }), hit, info3).counterattack, true, "kept by Soulguard");
+  assert.equal(resolveHit(side({ center: ["CS"] }), hit, info3).counterattack, undefined, "destroyed: no Counterattack");
+  const r = counterattacked(side({ left: ["M2"], center: ["M1", "x"] }), ["left", "center"], info);
+  assert.deepEqual([r.next.zones.left.length, r.next.zones.center.length, r.next.zones.drop.length], [0, 0, 3]);
+  assert.equal(r.next.life, 8, "M1's Lifelink 2 still costs life");
+  assert.match(r.text, /Two and One/);
 });

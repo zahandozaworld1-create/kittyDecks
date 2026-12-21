@@ -11,7 +11,7 @@ import { CardFrame } from "@/components/CardFrame";
 import { CardText } from "@/components/CardText";
 import { withArt } from "@/lib/printings";
 import { LABEL, SLOTS, describe, draw, move, mulligan, newSide, publicSide, shuffleDeck, standAll, toggleRest, type Inst, type PublicSide, type Side, type Zone } from "@/lib/game";
-import { PHASES, actionsFor, canPlay, everyAction, fieldSize, lost, resolveHit, responses, usedOf, type Action, type Hit, type Info, type Phase, type Turn } from "@/lib/rules";
+import { PHASES, actionsFor, canPlay, counterattacked, everyAction, fieldSize, lost, resolveHit, responses, usedOf, type Action, type Hit, type Info, type Phase, type Turn } from "@/lib/rules";
 import meta from "@/data/meta.json";
 import starters from "@/data/starters.json";
 import { localChannel } from "@/lib/localRoom";
@@ -52,6 +52,7 @@ export function Table({ cards }: { cards: Card[] }) {
   const [turn, setTurn] = useState<Turn | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [pick, setPick] = useState<Pick | null>(null);
+  const [linked, setLink] = useState<Zone[]>([]); // cards picked for a link attack
   const [freeMove, setFreeMove] = useState(false);
   const [waiting, setWaiting] = useState(false); // this player acted and the opponent may still answer
   const [prompt, setPrompt] = useState<Chain | null>(null); // the opponent acted and this player can answer
@@ -76,7 +77,12 @@ export function Table({ cards }: { cards: Card[] }) {
     if (text) { const t = `${me!.name} ${text}`; addLog(t); send("log", { text: t }); }
   };
   // The opponent's attack lands on this player's side.
-  const land = (h: Hit) => { const s = mine.current.side; setIncoming(null); if (s) { const r = resolveHit(s, h, infoOf); apply(r.next, r.text); } send("resolved", {}); };
+  const land = (h: Hit) => {
+    const s = mine.current.side; setIncoming(null);
+    const r = s && resolveHit(s, h, infoOf);
+    if (r) apply(r.next, r.text);
+    send("resolved", r?.counterattack ? { counterattack: h.from } : {});
+  };
   useEffect(() => {
     if (!code || !me || (!supabase && !cpu)) return;
     // A "cpu-" room is played in this browser against the computer; any other room is shared through Supabase.
@@ -106,7 +112,12 @@ export function Table({ cards }: { cards: Card[] }) {
         else { if (p.hit) land(p.hit); void c.send({ type: "broadcast", event: "pass", payload: {} }); }
       })
       .on("broadcast", { event: "pass" }, () => { if (!hitOut.current) setWaiting(false); })
-      .on("broadcast", { event: "resolved" }, () => { hitOut.current = false; setWaiting(false); })
+      .on("broadcast", { event: "resolved" }, ({ payload }) => {
+        hitOut.current = false; setWaiting(false);
+        // The attacked monster's [Counterattack] destroys every card that attacked it.
+        const from = (payload as { counterattack?: Zone[] }).counterattack, s = mine.current.side;
+        if (from?.length && s) { const r = counterattacked(s, from, infoOf); apply(r.next, r.text); }
+      })
       .subscribe((status) => { if (status === "SUBSCRIBED") { void c.track({ name: me.name }); void c.send({ type: "broadcast", event: "hello", payload: {} }); sendMine(); } });
     ch.current = c;
     return () => { ch.current = null; stopBot?.(); if (cpu) void c.unsubscribe(); else void supabase!.removeChannel(c); };
@@ -221,11 +232,15 @@ export function Table({ cards }: { cards: Card[] }) {
   const mePub = publicSide(side, me.id, me.name);
   const myTurn = turn?.id === me.id;
   const used = turn && usedOf(side, turn.n);
-  const all = pick && turn ? actionsFor({ side, zone: pick.zone, i: pick.i, info: infoOf, turn, me: me.id, foe: opp?.zones }).map((a) => ({ ...a, ...pick })) : [];
+  // Link picks hold only while it's this player's attack phase and the cards still stand.
+  const linkNow = myTurn && turn?.phase === "attack" ? linked.filter((a) => side.zones[a][0] && !side.zones[a][0].rest) : [];
+  const all = pick && turn ? actionsFor({ side, zone: pick.zone, i: pick.i, info: infoOf, turn, me: me.id, foe: opp?.zones, link: linkNow }).map((a) => ({ ...a, ...pick })) : [];
   // While answering the opponent, only counter-timing actions count.
   const rules = prompt ? responses(all, prompt.attack) : all;
   const answers = prompt && turn ? responses(everyAction(side, turn, me.id, infoOf, opp?.zones), prompt.attack) : [];
   const act = (a: Action) => {
+    if (a.link && pick) { setLink([...linkNow, pick.zone]); setPick(null); return; }
+    if (a.attack) setLink([]);
     apply(a.next, a.text);
     if (a.attack && turn) setTurnTo({ ...turn, atk: turn.atk + 1 });
     setPick(null);
@@ -277,6 +292,12 @@ export function Table({ cards }: { cards: Card[] }) {
               {turn.phase === "final" && opp && <button className={btn} disabled={waiting} onClick={() => endTurn(turn, opp.id)}>End turn</button>}
               <label className="ml-auto flex items-center gap-1 text-xs text-zinc-400"><input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto phases</label>
               {turn.n === 1 && turn.phase === "attack" && <span className="text-xs text-zinc-500">First turn: one attack only.</span>}
+            </div>
+          )}
+          {linkNow.length > 0 && (
+            <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/60 p-2 text-sm text-amber-200">
+              Link attack: {linkNow.map((a) => nameOf(side.zones[a][0].no)).join(" + ")}. Pick another standing card to join, then its target.
+              <button className={btn} onClick={() => setLink([])}>Cancel link</button>
             </div>
           )}
           {waiting && (

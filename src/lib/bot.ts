@@ -1,7 +1,7 @@
 // The computer opponent: a player in a local room (localRoom.ts) that speaks the same messages as a person's table
 // and only makes moves the rulebook allows (rules.ts). Card text is not read, so it plays simply.
-import { draw, newSide, publicSide, standAll, type PublicSide, type Side } from "./game.ts";
-import { everyAction, lost, resolveHit, responses, usedOf, type Found, type Hit, type Info, type Phase, type Turn } from "./rules.ts";
+import { draw, newSide, publicSide, standAll, type PublicSide, type Side, type Zone } from "./game.ts";
+import { counterattacked, everyAction, lost, resolveHit, responses, usedOf, type Found, type Hit, type Info, type Phase, type Turn } from "./rules.ts";
 import type { LocalChannel } from "./localRoom.ts";
 import type { Deck } from "./deck.ts";
 
@@ -83,7 +83,7 @@ export function startBot(ch: LocalChannel, deck: Deck, info: (no: string) => Inf
       const shield = p.hit?.target === "fighter" && responses(everyAction(side, turn, BOT_ID, info, foe?.zones), true)
         .find((a) => a.zone === "hand" && /Shield/i.test(info(side.zones.hand[a.i].no).name));
       if (shield && p.hit) { countered = p.hit; apply(shield.next, shield.text); offer(shield.text); return; }
-      if (p.hit) { const r = resolveHit(side, p.hit, info); apply(r.next, r.text); send("resolved", {}); }
+      if (p.hit) { const r = resolveHit(side, p.hit, info); apply(r.next, r.text); send("resolved", r.counterattack ? { counterattack: p.hit.from } : {}); }
       send("pass", {});
       later();
     })
@@ -92,7 +92,12 @@ export function startBot(ch: LocalChannel, deck: Deck, info: (no: string) => Inf
       if (!hitOut) waiting = false;
       later();
     })
-    .on("broadcast", { event: "resolved" }, () => { hitOut = false; waiting = false; later(); })
+    .on("broadcast", { event: "resolved" }, ({ payload }) => {
+      hitOut = false; waiting = false;
+      const from = (payload as { counterattack?: Zone[] }).counterattack;
+      if (from?.length) { const r = counterattacked(side, from, info); apply(r.next, r.text); }
+      later();
+    })
     .subscribe((status) => {
       if (status !== "SUBSCRIBED") return;
       void ch.track({ name: BOT_NAME });
