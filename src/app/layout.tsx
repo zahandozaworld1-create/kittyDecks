@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Account from "@/components/Account";
+import { Online } from "@/components/Online";
 import { NavLink, SmoothScroll } from "@/components/Motion";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#09090b" };
 
-const NAV = [["/start", "Start here"], ["/packs", "Packs"], ["/collection", "Collection"], ["/decks", "My decks"], ["/decks/public", "Public decks"], ["/play", "Play"], ["/cards", "Card list"]];
+const NAV = [["/start", "Start here"], ["/packs", "Packs"], ["/collection", "Collection"], ["/decks", "My decks"], ["/decks/public", "Public decks"], ["/play", "Play"], ["/friends", "Friends"], ["/cards", "Card list"]];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="shrink-0"><Account /></div>
           </nav>
         </header>
+        <Online />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
         <footer className="border-t border-zinc-800 px-4 py-4 text-center text-xs text-zinc-500">
           KittyDecks is a free, unofficial fan site, not affiliated with or endorsed by Bushiroad.
