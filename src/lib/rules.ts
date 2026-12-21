@@ -10,6 +10,7 @@ export type Cost = { gauge: number; life: number; other?: boolean };
 export type Info = {
   name: string; type: string; size?: number; power?: number; critical?: number; defense?: number;
   attrs?: string[]; k?: string[]; lifelink?: number; call?: Cost; cast?: Cost; equip?: Cost;
+  when?: string[]; // "You may only cast this card ..." limits, from scripts/build-meta.mjs whenOf()
 };
 // What this player has used up this turn (reset when the turn number changes).
 export type Used = { n: number; drew?: boolean; charged?: boolean; eqc?: boolean; attacks: number; restood: Record<number, number> };
@@ -21,8 +22,8 @@ type Flags = { attack?: boolean; counter?: boolean; react?: boolean; link?: bool
 export type Hit = { target: "fighter" | "left" | "center" | "right"; name: string; power: number; critical: number; penetrate?: boolean; from: Zone[] };
 export type Action = Flags & { label: string; text: string; next: Side; why?: string; hit?: Hit };
 // foe: the opponent's visible field, for picking an attack target.
-// link: this player's areas already picked for a link attack.
-type Ctx = { side: Side; zone: Zone; i: number; info: (no: string) => Info; turn: Turn | null; me: string; foe?: Partial<Record<Zone, Inst[]>>; link?: Zone[] };
+// link: this player's areas already picked for a link attack. attack: an attack on this player that hasn't been resolved yet.
+type Ctx = { side: Side; zone: Zone; i: number; info: (no: string) => Info; turn: Turn | null; me: string; foe?: Partial<Record<Zone, Inst[]>>; link?: Zone[]; attack?: Hit | null };
 
 const AREAS = ["left", "center", "right"] as const;
 const LANE: Record<string, string> = { left: "Left", center: "Center", right: "Right", item: "Item" };
@@ -64,7 +65,35 @@ function place(s: Side, zone: Zone, i: number, area: Zone, info: Ctx["info"], ol
   return { ...cleared, zones: { ...cleared.zones, [area]: [{ ...card, rest: false }] } };
 }
 
-export function actionsFor({ side, zone, i, info, turn, me, foe = {}, link = [] }: Ctx): Action[] {
+// Why a card's own "You may only cast this card ..." limit isn't met right now, or undefined when it is.
+function unmet(when: string[] | undefined, { side, turn, me, info, attack }: Ctx): string | undefined {
+  const mine = turn?.id === me;
+  const tops = SLOTS.flatMap((a) => (side.zones[a][0] ? [info(side.zones[a][0].no)] : []));
+  const hasAttr = (x: Info, a: string) => a.split("&").every((p) => x.attrs?.some((t) => t.toLowerCase().includes(p.toLowerCase())));
+  for (const w of when ?? []) {
+    const [k, v] = w.split(/:|<=/);
+    const bad =
+      k === "attacked" ? !(attack && !mine) && "Only during an attack on you"
+      : k === "fighterAttacked" ? attack?.target !== "fighter" && "Only while you (your fighter) are being attacked"
+      : k === "monsterAttacked" ? !(attack && attack.target !== "fighter") && "Only while one of your monsters is being attacked"
+      : k === "oppTurn" ? mine && "Only on your opponent's turn"
+      : k === "myTurn" ? !mine && "Only on your turn"
+      : k === "myFinal" ? !(mine && turn?.phase === "final") && "Only in your Final phase"
+      : k === "attackPhase" ? turn?.phase !== "attack" && "Only in an Attack phase"
+      : k === "centerEmpty" ? side.zones.center.length > 0 && "Only while your center is empty"
+      : k === "noMonsters" ? AREAS.some((a) => side.zones[a].length) && "Only while you have no monsters on your field"
+      : k === "atk3" ? !(mine && usedOf(side, turn!.n).attacks >= 3) && "Only after your cards attacked 3 times this turn"
+      : k === "life" ? side.life > Number(v) && `Only at ${v} life or less`
+      : k === "field" ? !tops.some((x) => hasAttr(x, v)) && `Only with a ${v.replace("&", " and ")} card on your field`
+      : k === "item" ? !(side.zones.item[0] && hasAttr(info(side.zones.item[0].no), v)) && `Only with a ${v} item equipped`
+      : k === "name" ? !tops.some((x) => x.name.toLowerCase().includes(v.toLowerCase())) && `Only with a "${v}" monster on your field`
+      : false;
+    if (bad) return bad;
+  }
+}
+
+export function actionsFor(ctx: Ctx): Action[] {
+  const { side, zone, i, info, turn, me, foe = {}, link = [] } = ctx;
   const card: Inst | undefined = side.zones[zone][i];
   if (!card || !turn) return [];
   const x = info(card.no);
@@ -76,6 +105,7 @@ export function actionsFor({ side, zone, i, info, turn, me, foe = {}, link = [] 
   const out: Action[] = [];
   const add = (label: string, text: string, next: Side | null, why?: string, f: Flags & { hit?: Hit } = {}) =>
     out.push({ label, text, next: next ?? side, why: next ? why : why ?? "Not enough gauge", ...f });
+  const limit = unmet(x.when, ctx); // the card's own cast/call/equip limit
 
   // Calls a monster from `zone` to each monster area, paying its call cost.
   const calls = (via = "") => {
@@ -85,26 +115,26 @@ export function actionsFor({ side, zone, i, info, turn, me, foe = {}, link = [] 
       const paid = pay(side, x.call);
       const over = fieldSize(side, info, a) + (x.size ?? 0) > 3;
       const note = `${costText(x.call) ? `, paying ${costText(x.call)}` : ""}${side.zones[a].length ? `; ${info(side.zones[a][0].no).name} went to the drop` : ""}`;
-      add(`Call to ${LANE[a]}${via}${over ? " (over size 3)" : ""}`, `called ${x.name} to ${LANE[a]}${via}${note}`, paid && place(paid, zone, i, a, info));
+      add(`Call to ${LANE[a]}${via}${over ? " (over size 3)" : ""}`, `called ${x.name} to ${LANE[a]}${via}${note}`, paid && place(paid, zone, i, a, info), limit);
       if (canBuddy && paid) {
         const t = place(paid, zone, i, a, info);
         add(`Buddy call to ${LANE[a]}`, `buddy called ${x.name} to ${LANE[a]}${note}, and gained 1 life`,
-          { ...t, life: t.life + 1, buddied: true, zones: { ...t.zones, buddy: t.zones.buddy.map((c, k) => (k ? c : { ...c, rest: true })) } });
+          { ...t, life: t.life + 1, buddied: true, zones: { ...t.zones, buddy: t.zones.buddy.map((c, k) => (k ? c : { ...c, rest: true })) } }, limit);
       }
     }
   };
   const equip = (cost?: Cost, via = "") => {
     const paid = pay(side, cost);
     const old = side.zones.item[0];
-    add(`Equip${via}`, `equipped ${x.name}${via}${costText(cost) ? `, paying ${costText(cost)}` : ""}${old ? `; ${info(old.no).name} went to the drop` : ""}`, paid && place(paid, zone, i, "item", info), undefined, { counter: has(x, "Counter") });
+    add(`Equip${via}`, `equipped ${x.name}${via}${costText(cost) ? `, paying ${costText(cost)}` : ""}${old ? `; ${info(old.no).name} went to the drop` : ""}`, paid && place(paid, zone, i, "item", info), limit, { counter: has(x, "Counter") });
     if (old && has(x, "Equipment Change") && !u.eqc && paid)
-      add("Equip (Equipment Change)", `equipped ${x.name} with Equipment Change; ${info(old.no).name} went back to the hand`, withUsed(place(paid, zone, i, "item", info, "hand"), n, { eqc: true }), undefined, { counter: has(x, "Counter") });
+      add("Equip (Equipment Change)", `equipped ${x.name} with Equipment Change; ${info(old.no).name} went back to the hand`, withUsed(place(paid, zone, i, "item", info, "hand"), n, { eqc: true }), limit, { counter: has(x, "Counter") });
   };
   const cast = () => {
     const paid = pay(side, x.cast);
     const to: Zone = has(x, "Set") ? "set" : "drop";
     add(to === "set" ? "Cast and set" : "Cast", `cast ${x.name}${to === "set" ? " and set it" : ""}${costText(x.cast) ? `, paying ${costText(x.cast)}` : ""}`,
-      paid && move(paid, zone, i, to), undefined, { counter: has(x, "Counter") });
+      paid && move(paid, zone, i, to), limit, { counter: has(x, "Counter") });
   };
 
   if (zone === "hand") {
@@ -185,9 +215,9 @@ export function actionsFor({ side, zone, i, info, turn, me, foe = {}, link = [] 
 
 export type Found = Action & { zone: Zone; i: number };
 // Every action the player could take right now, across all their cards.
-export function everyAction(side: Side, turn: Turn | null, me: string, info: Ctx["info"], foe?: Ctx["foe"]): Found[] {
+export function everyAction(side: Side, turn: Turn | null, me: string, info: Ctx["info"], foe?: Ctx["foe"], attack?: Hit | null): Found[] {
   const zones: Zone[] = ["hand", ...SLOTS, "set", "drop"];
-  return zones.flatMap((zone) => side.zones[zone].flatMap((_, i) => actionsFor({ side, zone, i, info, turn, me, foe }).map((a) => ({ ...a, zone, i }))));
+  return zones.flatMap((zone) => side.zones[zone].flatMap((_, i) => actionsFor({ side, zone, i, info, turn, me, foe, attack }).map((a) => ({ ...a, zone, i }))));
 }
 // Something the turn player can still do on their own, so their phase should not move on by itself.
 // Counter-timing plays don't count: they stay usable in later phases (and on the opponent's turn), so they must not hold up the turn.

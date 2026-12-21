@@ -80,7 +80,7 @@ export function startBot(ch: LocalChannel, deck: Deck, info: (no: string) => Inf
       if (!hitOut) waiting = false;
       if (!turn) return;
       // Attacked in the face: answer with a "Shield" counter if one is in hand (they nullify the attack), else take it.
-      const shield = p.hit?.target === "fighter" && responses(everyAction(side, turn, BOT_ID, info, foe?.zones), true)
+      const shield = p.hit?.target === "fighter" && responses(everyAction(side, turn, BOT_ID, info, foe?.zones, p.hit), true)
         .find((a) => a.zone === "hand" && /Shield/i.test(info(side.zones.hand[a.i].no).name));
       if (shield && p.hit) { countered = p.hit; apply(shield.next, shield.text); offer(shield.text); return; }
       if (p.hit) { const r = resolveHit(side, p.hit, info); apply(r.next, r.text); send("resolved", r.counterattack ? { counterattack: p.hit.from } : {}); }

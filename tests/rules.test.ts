@@ -143,3 +143,23 @@ test("Counterattack: the attacked monster survives, so every card that attacked 
   assert.equal(r.next.life, 8, "M1's Lifelink 2 still costs life");
   assert.match(r.text, /Two and One/);
 });
+
+test("a card's own cast limit: Green Dragon Shield needs an attack on you and an empty center", async () => {
+  const { everyAction, responses } = await import("../src/lib/rules.ts");
+  const INFO4: Record<string, Info> = { ...INFO, GDS: { name: "Green Dragon Shield", type: "Spell", k: ["Counter"], when: ["attacked", "centerEmpty"] },
+    LOW: { name: "Last stand", type: "Spell", k: ["Counter"], when: ["life<=3"] }, TRIBE: { name: "Call of the tribe", type: "Spell", k: ["Counter"], when: ["field:Armordragon"] },
+    AD: { name: "Armor", type: "Monster", size: 1, attrs: ["Armordragon", "Red Dragon"] } };
+  const i4 = (no: string) => INFO4[no];
+  const opp = turn("attack", "opp");
+  const hit = { target: "fighter" as const, name: "Big", power: 5000, critical: 2, from: ["center" as const] };
+  const can = (s: Side, attack: typeof hit | null) => responses(everyAction(s, opp, "me", i4, undefined, attack), !!attack).map((a) => a.label);
+  assert.deepEqual(can(side({ hand: ["GDS"] }), null), [], "not without an attack");
+  assert.deepEqual(can(side({ hand: ["GDS"] }), hit), ["Cast"], "attacked with an empty center");
+  assert.deepEqual(can(side({ hand: ["GDS"], center: ["M2"] }), hit), [], "not with a monster in the center");
+  const why = actionsFor({ side: side({ hand: ["GDS"], center: ["M2"] }), zone: "hand", i: 0, info: i4, turn: opp, me: "me", attack: hit })[0].why;
+  assert.equal(why, "Only while your center is empty");
+  assert.deepEqual(can(side({ hand: ["LOW"] }, { life: 4 }), hit), []);
+  assert.deepEqual(can(side({ hand: ["LOW"] }, { life: 3 }), hit), ["Cast"]);
+  assert.deepEqual(can(side({ hand: ["TRIBE"] }), hit), []);
+  assert.deepEqual(can(side({ hand: ["TRIBE"], left: ["AD"] }), hit), ["Cast"]);
+});

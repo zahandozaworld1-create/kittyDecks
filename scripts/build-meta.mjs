@@ -24,6 +24,35 @@ const KEYWORDS = {
   "D-Share": "D-Share", "D Share": "D-Share", Counter: "Counter",
 };
 
+// "You may only cast this card ..." limits, as codes the rules engine checks (see rules.ts unmet()).
+// Wording it can't follow (e.g. "when your opponent casts a spell") is left out: the players judge those.
+const plain = (t) => t.replace(/\{\{\s*(?:AT|AR|KW)\s*\|([^|}]+)[^}]*\}\}/g, "<$1>").replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1").replace(/[’‘]/g, "'");
+export function whenOf(ability) {
+  const out = [];
+  for (const m of plain(ability).matchAll(/You may only (?:cast|use|call|equip) this card([^.]*)\./gi)) {
+    const t = m[1].toLowerCase();
+    if (/during an attack on your opponent's turn|during an attack by your opponent|during your opponent's attack/.test(t)) out.push("attacked");
+    if (/(if|when) you are being attacked/.test(t)) out.push("fighterAttacked");
+    if (/(if|when) (a|your) monster(s)?( on your field)? (is|are) being attacked/.test(t)) out.push("monsterAttacked");
+    if (/during your opponent's turn/.test(t) && !out.includes("attacked")) out.push("oppTurn");
+    if (/during your turn/.test(t)) out.push("myTurn");
+    if (/during your final phase/.test(t)) out.push("myFinal");
+    if (/during (each|either|any) player's attack phase|during the attack phase/.test(t)) out.push("attackPhase");
+    if (/no monsters? (on|in) (your|the) center|(do not|don't) have a monster (on|in) (your|the) center|your center is empty/.test(t)) out.push("centerEmpty");
+    if (/no monsters on your field|(do not|don't) have (a monster|monsters) on your field/.test(t)) out.push("noMonsters");
+    if (/attacked three (times or more|or more times)/.test(t)) out.push("atk3");
+    const life = t.match(/your life is (\d+) or less|you have (\d+) life or less/);
+    if (life) out.push(`life<=${life[1] ?? life[2]}`);
+    const src = plain(m[1]);
+    for (const a of src.matchAll(/<([^>]+)> item equipped/gi)) out.push(`item:${a[1].trim()}`);
+    for (const a of src.matchAll(/(?:have an?|if an?|when an?) <([^>]+)> (?:monster |card )?(?:is )?on your field/gi)) out.push(`field:${a[1].trim()}`);
+    for (const a of src.matchAll(/a card with <([^>]+)> is on your field/gi)) out.push(`field:${a[1].trim()}`);
+    for (const a of src.matchAll(/a card with both <([^>]+)> and <([^>]+)> is on your field/gi)) out.push(`field:${a[1].trim()}&${a[2].trim()}`);
+    for (const a of src.matchAll(/a monster with <([^>]+)> in its card name on your field/gi)) out.push(`name:${a[1].trim()}`);
+  }
+  return [...new Set(out)];
+}
+
 export function metaOf(w) {
   const ab = abilityOf(w);
   const k = [];
@@ -45,6 +74,8 @@ export function metaOf(w) {
   const attrs = [...w.matchAll(/\|\s*attribute\d*\s*=([^\n]*)/g)].map((m) => m[1].replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1").trim()).filter(Boolean);
   const out = { size: num(field(w, "size")), power: num(field(w, "power")), critical: num(field(w, "critical")), defense: num(field(w, "defense")), attrs, k };
   if (lifelink) out.lifelink = lifelink;
+  const when = whenOf(ab);
+  if (when.length) out.when = when;
   for (const [key, name] of [["call", "Call Cost"], ["cast", "Cast Cost"], ["equip", "Equip Cost"]]) { const c = cost(name); if (c) out[key] = c; }
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && !(Array.isArray(v) && !v.length)));
 }
