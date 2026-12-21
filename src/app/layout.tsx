@@ -6,6 +6,7 @@ import Account from "@/components/Account";
 import { Online } from "@/components/Online";
 import { NavLink, SmoothScroll } from "@/components/Motion";
 import ShinyText from "@/components/bits/ShinyText";
+import CookieNotice from "@/components/CookieNotice";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -71,7 +72,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <br />
           KittyDecks is a free, unofficial fan site, not affiliated with or endorsed by Bushiroad.
           Future Card Buddyfight is a trademark of Bushiroad. Card details link to the community-run Buddyfight Wiki.
+          <br />
+          <Link href="/legal" className="mt-1 inline-block underline hover:text-zinc-300">Legal, privacy and cookies</Link>
         </footer>
+        <CookieNotice />
       </body>
     </html>
   );
