@@ -7,6 +7,7 @@ import { Online } from "@/components/Online";
 import { NavLink, SmoothScroll } from "@/components/Motion";
 import ShinyText from "@/components/bits/ShinyText";
 import CookieNotice from "@/components/CookieNotice";
+import Visit from "@/components/Visit";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${oxanium.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <SmoothScroll />
+        <Visit />
         <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur">
           <nav className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-2 sm:gap-x-5 sm:py-3">
             <Link href="/" className="kd-logo shrink-0 font-display text-xl font-extrabold tracking-tight"><ShinyText text="KittyDecks" color="#fcd34d" shineColor="#fffbeb" speed={3} delay={4} /></Link>

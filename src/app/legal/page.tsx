@@ -27,7 +27,7 @@ export default function LegalPage() {
 
       <h2 id="cookies" className={h2}>Cookies and storage</h2>
       <p>
-        KittyDecks sets no cookies and uses no ads, analytics or trackers. It uses your browser&apos;s local storage, which works like a cookie but stays on
+        KittyDecks sets no cookies and uses no ads or trackers. It uses your browser&apos;s local storage, which works like a cookie but stays on
         your device, only for things the site needs to work:
       </p>
       <ul className="list-disc space-y-1 pl-6">
@@ -43,6 +43,7 @@ export default function LegalPage() {
         <li><strong>Your account:</strong> your username, and your email or Discord account if you sign in with one. Passwords are handled by our sign-in provider, Supabase, and we never see them.</li>
         <li><strong>What you do on the site:</strong> your collection, decks, friends, games and ranked rating.</li>
         <li><strong>How decks are played:</strong> which cards are played and where, without saying who played them, so the computer opponent can learn.</li>
+        <li><strong>Page visits:</strong> which page was opened, the country, and whether it was a phone, counted without cookies. Visitors are told apart for one day only, by a scrambled code that can&apos;t be turned back into who you are.</li>
         <li><strong>Sign-up protection:</strong> a scrambled (hashed) version of your network address for an hour, to stop accounts being made in bulk.</li>
       </ul>
       <p>
