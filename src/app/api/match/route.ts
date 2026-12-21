@@ -62,6 +62,12 @@ export async function POST(req: Request) {
       : await admin.from("matches").insert({ id, ...fields }).select("id");
     if (error && error.code !== "23505") return fail(500, "Couldn't save the move. Try again.");
     if (!data?.length) continue; // someone else moved first
+    // This move ended the game: only this write saw it end, so the result is counted once.
+    const ids = Object.keys(r.m.players);
+    if (r.m.winner && !row?.state.winner && ids.length === 2 && r.m.turn) {
+      const { error: e } = await admin.rpc("record_result", { winner: r.m.winner, loser: ids.find((p) => p !== r.m.winner) });
+      if (e) console.error("record_result", e.message);
+    }
     await room(id).httpSend("sync", { seq }).catch(() => {}); // players also refetch on their own after each move
     return Response.json({ seq, ...view(r.m, user.id) });
   }

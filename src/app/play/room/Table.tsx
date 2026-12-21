@@ -17,6 +17,7 @@ import starters from "@/data/starters.json";
 import { localChannel } from "@/lib/localRoom";
 import { startBot } from "@/lib/bot";
 import { useMe } from "../me";
+import { useRating } from "../Leaderboard";
 import type { Move } from "@/lib/match";
 
 const onHash = (l: () => void) => { addEventListener("hashchange", l); return () => removeEventListener("hashchange", l); };
@@ -191,6 +192,7 @@ export function Table({ cards }: { cards: Card[] }) {
     return () => clearTimeout(t);
   }, [auto, side, turn, waiting, prompt, pick, oppId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const rating = useRating(ranked && winner && me && !me.id.startsWith("g-") ? me.id : null); // read once the server has counted the result
   if (!supabase && !cpu) return <p className="text-zinc-400">Online play isn&apos;t set up on this copy of the site.</p>;
   if (!code) return <p className="text-zinc-400">No room chosen. <Link href="/play" className="text-amber-300 hover:underline">Back to Play</Link>.</p>;
   if (!me) return null;
@@ -316,6 +318,7 @@ export function Table({ cards }: { cards: Card[] }) {
       {over && (
         <div role="status" className={`rounded-lg border-2 p-3 text-center ${over === "win" ? "border-amber-400 bg-amber-400/10" : "border-rose-500 bg-rose-500/10"}`}>
           <div className="text-2xl font-black">{over === "win" ? "You win!" : `${opp?.name ?? "Your opponent"} wins`}</div>
+          {rating && <div className="text-sm">Your rating is now <b className="text-amber-300">{rating.rating}</b> ({rating.wins} won, {rating.losses} lost)</div>}
           <div className="text-sm text-zinc-400">{!lost(mePub) && !(opp && lost(opp)) ? (over === "win" ? `${opp?.name ?? "Your opponent"} conceded.` : "You conceded.") : over === "win" ? (opp && opp.life <= 0 ? `${opp.name} has no life left.` : `${opp?.name} has no cards left in their deck.`) : side.life <= 0 ? "You have no life left." : "You have no cards left in your deck."}</div>
         </div>
       )}

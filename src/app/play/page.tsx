@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Lobby } from "./Lobby";
+import { Leaderboard } from "./Leaderboard";
 
 export const metadata: Metadata = { title: "Play · KittyDecks" };
 
@@ -12,6 +13,7 @@ export default function PlayPage() {
         Practise against the computer, find a random opponent, or make a room and send a friend the link. You&apos;ll need a deck with a flag and a buddy.
       </p>
       <Lobby />
+      <Leaderboard />
     </div>
   );
 }
