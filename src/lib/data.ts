@@ -6,7 +6,9 @@ import bannersJson from "@/data/banners.json";
 import type { Card, Kind } from "@/lib/packs";
 
 export type SetInfo = { id: string; code: string; name: string; kind: Kind; lang: "EN" | "JP"; wiki: string; cardCount: number };
-export const sets = setsJson as SetInfo[];
+// Sets with kind "none" (S-SS01A Buddy Ragnarok) have their cards on the site but no pack opening.
+const allSets = setsJson as (Omit<SetInfo, "kind"> & { kind: Kind | "none" })[];
+export const sets = allSets.filter((s): s is SetInfo => s.kind !== "none");
 export type Starter = { id: string; name: string; wiki: string; world: string; flag: string; buddy: string; cards: Record<string, number>; list: Card[] };
 // The original Trial Decks: the real game's starter decks, and where players got their first flag.
 export const starters = startersJson as unknown as Starter[];
@@ -17,7 +19,7 @@ const url = (p?: string) => (p ? `https://static.wikia.nocookie.net/buddyfight/i
 export const cards: Card[] = [...(cardsJson as Card[]), ...starters.flatMap((s) => s.list)]
   .map((c) => ({ ...c, img: url(IMAGES.no[c.number] ?? IMAGES.name[c.name]), spImg: url(IMAGES.sp[c.number]) }));
 // Booster sets plus the Trial Decks, for the card list's set filter.
-export const setOptions = [...sets, ...starters.map((s) => ({ id: s.id, code: s.id, name: `${s.name} (Trial Deck)` }))];
+export const setOptions = [...allSets, ...starters.map((s) => ({ id: s.id, code: s.id, name: `${s.name} (Trial Deck)` }))];
 export const setById = (id: string) => sets.find((s) => s.id === id);
 export const cardsOf = (id: string) => cards.filter((c) => c.set === id);
 

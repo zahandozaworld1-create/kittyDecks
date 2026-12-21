@@ -10,7 +10,7 @@ const sample: Record<string, string> = { "booster-early": "BT01", booster: "BT03
   compilation: "S-BT01A", climax: "S-CBT01", "extra-early": "EB01", extra: "H-EB01", character: "X-CP01", ultimate: "S-UB06" };
 
 test("every set maps to a profile and has cards", () => {
-  for (const s of sets) {
+  for (const s of sets.filter((x) => (x.kind as string) !== "none")) {
     assert.ok(PROFILES[s.kind], s.id);
     assert.ok(cards.some((c) => c.set === s.id), `${s.id} has no cards`);
   }

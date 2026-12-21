@@ -585,6 +585,15 @@
   "cardCount": 66
  },
  {
+  "id": "S-SS01A",
+  "code": "S-SS01A",
+  "name": "Buddy Ragnarok",
+  "kind": "none",
+  "lang": "EN",
+  "wiki": "https://buddyfight.fandom.com/wiki/S_Special_Series_1_Alternative%3A_Buddy_Ragnarok",
+  "cardCount": 171
+ },
+ {
   "id": "S-UB-C01",
   "code": "S-UB-C01",
   "name": "Detective Conan",

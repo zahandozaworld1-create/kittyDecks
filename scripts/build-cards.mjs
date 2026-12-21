@@ -33,6 +33,7 @@ const TITLES = [
   "S Ultimate Booster 2: Miracle Fighters ～Miko & Mel～", "S Ultimate Booster 3: Buddy Chronicle",
   "S Ultimate Booster 4: Buddy Again Vol.1 ～Welcome Back Heisei Fighters～", "S Ultimate Booster 5: Buddy Again Vol.2 Super Buddy Wars EX",
   "S Ultimate Booster 6: Buddy Again Vol.3 Beyond the Ages",
+  "S Special Series 1 Alternative: Buddy Ragnarok",
   "S Ultimate Booster Cross 1: Detective Conan", "S Ultimate Booster Cross 2: BanG Dream! Girls Band Party!☆PICO",
   "S Ultimate Booster Cross 3: THE IDOLM@STER CINDERELLA GIRLS Theater", "S Ultimate Booster Cross 4: GeGeGe no Kitaro",
   "S Ultimate Booster Cross 5: SSSS.Gridman", "S Ultimate Booster Cross 6: Sword Art Online", "S Ultimate Booster Cross 7: Medabots",
@@ -44,6 +45,7 @@ const JP_ONLY = new Set(["H-BT01 Giga Future", "D-EB03", "X-CP01", "X-CP02", "X-
 const unlink = (s) => s.replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1").replace(/<[^>]+>/g, " ").replace(/'''?/g, "").replace(/\s+/g, " ").trim();
 
 export function kindOf(code) {
+  if (/-SS\d+A$/.test(code)) return "none"; // cards only: no pack opening for this set
   if (/^BT0[12]$/.test(code)) return "booster-early";
   if (/-UB-C\d/.test(code) || /-UB\d/.test(code)) return "ultimate";
   if (/BT\d+A$/.test(code) || code === "X-CBT") return "compilation";
@@ -94,7 +96,7 @@ async function main() {
   for (const title of TITLES) {
     const p = await page(title);
     const w = p.wikitext["*"];
-    const code = unlink((w.match(/\|\s*Box title\s*=\s*([^:\n]*)/) || [, title])[1]).replace(/^S Booster Set 7$/, "S-BT07");
+    const code = unlink((w.match(/\|\s*Box title\s*=\s*([^:\n]*)/) || [, title])[1]).replace(/^S Booster Set 7$/, "S-BT07").replace(/^S Special Series 1 Alternative$/, "S-SS01A");
     const name = title.split(": ").slice(1).join(": ");
     const id = code === "H-BT01" ? (name.startsWith("Giga") ? "H-BT01-JP" : "H-BT01") : code;
     const lang0 = JP_ONLY.has(code) || JP_ONLY.has(`${code} ${name.split(" ").slice(0, 2).join(" ")}`) ? "JP" : "EN";

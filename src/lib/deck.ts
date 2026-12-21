@@ -6,7 +6,11 @@ export type Deck = { id: string; name: string; flag?: string; buddy?: string; ca
 export type Check = { ok: boolean; text: string };
 
 // Cards other than monsters whose own text lets them be the buddy (found by scanning every non-monster card's wiki text for this).
-const BUDDY_CARDS = new Set(['Sky Castle of Drago Phantom Thief, "Lebla Maurice"', "Karma Demonic Sword of the King, Laevateinn Abyss"]);
+const BUDDY_CARDS = new Set([
+  'Sky Castle of Drago Phantom Thief, "Lebla Maurice"', "Karma Demonic Sword of the King, Laevateinn Abyss",
+  "Immortal Sword, Durandal", "Immortal Sword of the King, Durandal", '"Demonic Descent Sword of the King" Laevateinn',
+  'Immortal Sword, Durandal "Re:B"', '"Demonic Descent Sword of the King" Laevateinn "Re:B"',
+]);
 export const canBeBuddy = (c: Card) => /Monster/.test(c.type) || BUDDY_CARDS.has(c.name);
 const worldsOf = (c: Card) => c.world.split("/").map((w) => w.replace(/\[\[|\]\]/g, "").trim()).filter(Boolean);
 
