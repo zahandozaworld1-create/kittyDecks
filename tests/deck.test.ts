@@ -59,3 +59,12 @@ test("deck stats: sizes, keywords, costs and draw odds", async () => {
   assert.ok(Math.abs(seenChance(50, 4, 6) - 0.41055) < 0.0001, String(seenChance(50, 4, 6)));
   assert.equal(seenChance(50, 50, 6), 1);
 });
+
+test("an item or spell whose text allows it can be the buddy; other items can't", () => {
+  const item = { ...mk("I1", "Karma Demonic Sword of the King, Laevateinn Abyss", "Item", "Legend World") };
+  const other = mk("I2", "Some Sword", "Item", "Dragon World");
+  const by2 = new Map([...by, [item.number, item], [other.number, other]]);
+  const f = (buddy: string) => checkDeck({ ...base, buddy }, by2).filter((c) => !c.ok).map((c) => c.text);
+  assert.ok(!f("I1").some((t) => /buddy/.test(t)));
+  assert.match(f("I2").join(), /can't be a buddy/);
+});

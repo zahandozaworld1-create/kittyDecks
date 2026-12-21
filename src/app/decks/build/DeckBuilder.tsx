@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { Card } from "@/lib/packs";
-import { checkDeck, exportDeck, groupDeck, importDeck, type Deck } from "@/lib/deck";
+import { canBeBuddy, checkDeck, exportDeck, groupDeck, importDeck, type Deck } from "@/lib/deck";
 import Link from "next/link";
 import { useAccount } from "@/lib/supabase";
 import { useDecks } from "@/lib/decks";
@@ -136,7 +136,7 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
                     <CardFrame card={withArt(c, deck.art)} count={k} />
                     <div className="flex justify-between gap-1 text-xs">
                       <button className="rounded border border-zinc-700 px-2" aria-label={`Remove one ${c.name}`} onClick={() => removeCard(c.number)}>−</button>
-                      {/Monster/.test(c.type) && (
+                      {canBeBuddy(c) && (
                         <button className={`rounded border px-1 ${deck.buddy === c.number ? "border-amber-400 text-amber-300" : "border-zinc-700"}`}
                           onClick={() => update((d) => ({ ...d, buddy: c.number }))}>Buddy</button>
                       )}
@@ -158,7 +158,7 @@ export function DeckBuilder({ cards }: { cards: Card[] }) {
           </div>
           <div>
             <h2 className="mb-1 text-sm font-semibold text-zinc-300">Buddy</h2>
-            {buddy ? <CardFrame card={withArt(buddy, deck.art)} /> : <p className="text-sm text-zinc-500">Press Buddy under a monster in the deck.</p>}
+            {buddy ? <CardFrame card={withArt(buddy, deck.art)} /> : <p className="text-sm text-zinc-500">Press Buddy under a monster (or a card that can be a buddy) in the deck.</p>}
           </div>
           <div>
             <h2 className="mb-1 text-sm font-semibold text-zinc-300">Rule check</h2>

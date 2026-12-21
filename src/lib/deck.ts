@@ -1,11 +1,13 @@
 // Deck model and rule checks, from the Buddyfight deck building rules:
-// 1 flag, 1 buddy monster, 50 or more other cards, at most 4 copies of a card name (the buddy is not counted).
+// 1 flag, 1 buddy (a monster, or a card whose text allows it), 50 or more other cards, at most 4 copies of a card name (the buddy is not counted).
 import type { Card } from "@/lib/packs";
 
 export type Deck = { id: string; name: string; flag?: string; buddy?: string; cards: Record<string, number>; updated: number; public?: boolean; art?: Record<string, string> };
 export type Check = { ok: boolean; text: string };
 
-const isMonster = (c: Card) => /Monster/.test(c.type);
+// Cards other than monsters whose own text lets them be the buddy (found by scanning every non-monster card's wiki text for this).
+const BUDDY_CARDS = new Set(['Sky Castle of Drago Phantom Thief, "Lebla Maurice"', "Karma Demonic Sword of the King, Laevateinn Abyss"]);
+export const canBeBuddy = (c: Card) => /Monster/.test(c.type) || BUDDY_CARDS.has(c.name);
 const worldsOf = (c: Card) => c.world.split("/").map((w) => w.replace(/\[\[|\]\]/g, "").trim()).filter(Boolean);
 
 export function checkDeck(deck: Deck, byNumber: Map<string, Card>): Check[] {
@@ -20,7 +22,7 @@ export function checkDeck(deck: Deck, byNumber: Map<string, Card>): Check[] {
 
   const checks: Check[] = [
     { ok: !!flag, text: flag ? `Flag: ${flag.name}` : "Choose a flag" },
-    { ok: !!buddy && isMonster(buddy), text: buddy ? (isMonster(buddy) ? `Buddy: ${buddy.name}` : `${buddy.name} is not a monster`) : "Choose a buddy monster" },
+    { ok: !!buddy && canBeBuddy(buddy), text: buddy ? (canBeBuddy(buddy) ? `Buddy: ${buddy.name}` : `${buddy.name} can't be a buddy`) : "Choose a buddy" },
     { ok: total >= 50, text: `${total} cards in the deck (50 or more)` },
     { ok: over.length === 0, text: over.length ? `More than 4 copies: ${over.join(", ")}` : "No card name over 4 copies" },
     { ok: !main.some(({ c }) => c.type === "Flag" && !/Drei|Lost World/.test(c.name)), text: "No flags in the main deck, except ones that allow it" },

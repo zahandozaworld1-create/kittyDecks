@@ -48,7 +48,7 @@ export default function StartPage() {
             <h3 className="font-semibold text-white">Your deck</h3>
             <ul className="list-disc space-y-1 pl-5">
               <li><b>1 flag</b>: your world, such as Dragon World. You can only use cards of that world, plus Generic cards.</li>
-              <li><b>1 buddy</b>: a monster set aside in the buddy zone. It is an extra copy, outside the deck.</li>
+              <li><b>1 buddy</b>: a monster set aside in the buddy zone (a few spells and items say they can be your buddy too). It is an extra copy, outside the deck.</li>
               <li><b>50 or more</b> other cards, at most <b>4</b> copies of any card name.</li>
             </ul>
           </div>
