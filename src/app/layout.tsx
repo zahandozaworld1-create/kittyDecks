@@ -41,6 +41,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Online />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
         <footer className="border-t border-zinc-800 px-4 py-4 text-center text-xs text-zinc-500">
+          <a href="https://discord.gg/KGX6NWTetX" className="mb-2 inline-block rounded border border-indigo-400/60 px-3 py-1.5 text-sm font-semibold text-indigo-200 hover:border-indigo-300">
+            Join the KittyDecks Discord
+          </a>
+          <br />
           KittyDecks is a free, unofficial fan site, not affiliated with or endorsed by Bushiroad.
           Future Card Buddyfight is a trademark of Bushiroad. Card details link to the community-run Buddyfight Wiki.
         </footer>

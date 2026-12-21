@@ -63,12 +63,13 @@ const channels = await call("GET", `/guilds/${G}/channels`);
 const TEXT = 0, VOICE = 2, CATEGORY = 4;
 const allow = (id, p, deny = "0") => ({ id, type: 0, allow: p, deny });
 const deny = (id, p) => ({ id, type: 0, allow: "0", deny: p });
+const order = []; // channels in the order this script lists them, to set their positions at the end
 async function channel(name, type, parent, extra = {}) {
   const found = channels.find((c) => c.name === name && c.type === type);
-  const body = { name, type, parent_id: parent?.id, ...extra };
-  if (found) return call("PATCH", `/channels/${found.id}`, body);
-  const made = await call("POST", `/guilds/${G}/channels`, body);
-  channels.push(made);
+  const body = { name, type, parent_id: parent?.id, ...extra, position: order.length };
+  const made = found ? await call("PATCH", `/channels/${found.id}`, body) : await call("POST", `/guilds/${G}/channels`, body);
+  if (!found) channels.push(made);
+  order.push(made.id);
   return made;
 }
 // Start Here: everyone reads, only moderators post. Guide: members read, moderators post.
@@ -76,18 +77,18 @@ const membersOnly = [deny(G, bits("view")), allow(member.id, bits("view")), allo
 const modPosts = allow(mod.id, bits("view", "send"));
 const readOnly = [allow(G, bits("view"), bits("send", "threads")), deny(member.id, bits("send", "threads")), modPosts];
 
-const start = await channel("📌 Start Here", CATEGORY, null, { permission_overwrites: readOnly, position: 0 });
+const start = await channel("📌 Start Here", CATEGORY, null, { permission_overwrites: readOnly });
 const welcome = await channel("welcome", TEXT, start, { topic: "Welcome to KittyDecks!", permission_overwrites: readOnly });
 const rules = await channel("rules", TEXT, start, { topic: "Read these before you verify.", permission_overwrites: readOnly });
 const verify = await channel("verify", TEXT, start, { topic: "Press the button to unlock the server.", permission_overwrites: [allow(G, bits("view"), bits("send", "threads")), deny(member.id, bits("view", "send", "threads")), modPosts] });
 const news = await channel("announcements", TEXT, start, { topic: "Site updates and server news.", permission_overwrites: readOnly });
 
 const guideOverwrites = [deny(G, bits("view")), allow(member.id, bits("view"), bits("send", "threads")), modPosts];
-const guide = await channel("📖 KittyDecks Guide", CATEGORY, null, { permission_overwrites: guideOverwrites, position: 1 });
+const guide = await channel("📖 KittyDecks Guide", CATEGORY, null, { permission_overwrites: guideOverwrites });
 const howto = await channel("how-to-use-the-site", TEXT, guide, { topic: `Everything you can do on ${SITE}`, permission_overwrites: guideOverwrites });
 const howplay = await channel("how-to-play", TEXT, guide, { topic: "The basics of a Buddyfight game.", permission_overwrites: guideOverwrites });
 
-const community = await channel("💬 Community", CATEGORY, null, { permission_overwrites: membersOnly, position: 2 });
+const community = await channel("💬 Community", CATEGORY, null, { permission_overwrites: membersOnly });
 const general = await channel("general", TEXT, community, { topic: "Chat about anything Buddyfight.", permission_overwrites: membersOnly });
 await channel("introductions", TEXT, community, { topic: "Say who you are and which world you play.", permission_overwrites: membersOnly });
 await channel("deck-sharing", TEXT, community, { topic: "Share your deck links from the site and ask for advice.", permission_overwrites: membersOnly });
@@ -96,7 +97,7 @@ await channel("card-talk", TEXT, community, { topic: "Rulings, combos and card q
 await channel("off-topic", TEXT, community, { topic: "Anything that isn't Buddyfight.", permission_overwrites: membersOnly });
 const ideas = await channel("ideas-and-bugs", TEXT, community, { topic: "Tell us what to add to the site, or what's broken.", permission_overwrites: membersOnly });
 
-const play = await channel("🎮 Play", CATEGORY, null, { permission_overwrites: membersOnly, position: 3 });
+const play = await channel("🎮 Play", CATEGORY, null, { permission_overwrites: membersOnly });
 const lfgChannel = await channel("looking-for-game", TEXT, play, { topic: "Use /play for a room link, then hop into a table.", permission_overwrites: membersOnly });
 await channel("match-results", TEXT, play, { topic: "Post your wins (and losses).", permission_overwrites: membersOnly });
 await channel("bot-commands", TEXT, play, { topic: "/play, /card and /help live here.", permission_overwrites: membersOnly });
@@ -104,9 +105,10 @@ await channel("Lounge", VOICE, play, { permission_overwrites: membersOnly });
 for (let n = 1; n <= 4; n++) await channel(`Table ${n}`, VOICE, play, { user_limit: 4, permission_overwrites: membersOnly });
 
 const staffOverwrites = [deny(G, bits("view")), deny(member.id, bits("view")), allow(mod.id, bits("view"))];
-const staff = await channel("🛡️ Staff", CATEGORY, null, { permission_overwrites: staffOverwrites, position: 4 });
+const staff = await channel("🛡️ Staff", CATEGORY, null, { permission_overwrites: staffOverwrites });
 await channel("mod-chat", TEXT, staff, { permission_overwrites: staffOverwrites });
 const modlog = await channel("mod-log", TEXT, staff, { topic: "AutoMod reports land here.", permission_overwrites: staffOverwrites });
+await call("PATCH", `/guilds/${G}/channels`, order.map((id, position) => ({ id, position })));
 
 // Server settings: verified email to chat, scan every image, only ping on mentions, join messages in #welcome.
 let icon;
@@ -137,7 +139,7 @@ await automod("Other server invites", {
 });
 
 // Guide posts.
-const posted = async (ch) => (await call("GET", `/channels/${ch.id}/messages?limit=50`)).some((m) => m.author.id === app.id);
+const posted = async (ch) => (await call("GET", `/channels/${ch.id}/messages?limit=50`)).some((m) => m.author.id === app.id && m.type === 0); // type 0: a real post, not a join notice
 async function post(ch, msg, pin = false) {
   if (await posted(ch)) return console.log(`  #${ch.name}: already posted`);
   const m = await call("POST", `/channels/${ch.id}/messages`, msg);
