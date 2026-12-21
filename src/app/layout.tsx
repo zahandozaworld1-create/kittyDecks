@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -11,7 +11,9 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: "KittyDecks",
   description: "Open Buddyfight packs, collect cards and build decks. A free fan site.",
+  appleWebApp: { capable: true, title: "KittyDecks", statusBarStyle: "black" },
 };
+export const viewport: Viewport = { themeColor: "#09090b" };
 
 const NAV = [["/start", "Start here"], ["/packs", "Packs"], ["/collection", "Collection"], ["/decks", "My decks"], ["/decks/public", "Public decks"], ["/play", "Play"], ["/cards", "Card list"]];
 
@@ -21,12 +23,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <SmoothScroll />
         <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur">
-          <nav className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3">
-            <Link href="/" className="kd-logo text-lg font-bold text-amber-300">KittyDecks</Link>
-            {NAV.map(([href, label]) => (
-              <NavLink key={href} href={href}>{label}</NavLink>
-            ))}
-            <Account />
+          <nav className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-2 sm:gap-x-5 sm:py-3">
+            <Link href="/" className="kd-logo shrink-0 text-lg font-bold text-amber-300">KittyDecks</Link>
+            {/* phones: one row that scrolls sideways instead of wrapping */}
+            <div className="kd-noscroll relative flex min-w-0 flex-1 gap-x-4 overflow-x-auto whitespace-nowrap py-1 sm:flex-wrap sm:gap-x-5 sm:overflow-visible">
+              {NAV.map(([href, label]) => (
+                <NavLink key={href} href={href}>{label}</NavLink>
+              ))}
+            </div>
+            <div className="shrink-0"><Account /></div>
           </nav>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>

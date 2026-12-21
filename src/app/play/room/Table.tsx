@@ -258,8 +258,8 @@ export function Table({ cards }: { cards: Card[] }) {
           <div className="text-sm text-zinc-400">{over === "win" ? (opp && opp.life <= 0 ? `${opp.name} has no life left.` : `${opp?.name} has no cards left in their deck.`) : side.life <= 0 ? "You have no life left." : "You have no cards left in your deck."}</div>
         </div>
       )}
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="space-y-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-3">
           {opp ? <Board p={opp} cardOf={cardOf} onZone={(z) => setView({ who: "opp", zone: z })} />
             : <p className="rounded-lg border border-dashed border-zinc-800 p-6 text-center text-sm text-zinc-500">The opponent&apos;s table shows here once they pick a deck.</p>}
           <Board p={mePub} mine cardOf={cardOf} onCard={(zone, i) => choose({ zone, i })} onZone={(z) => setView({ who: "me", zone: z })}
@@ -303,9 +303,10 @@ export function Table({ cards }: { cards: Card[] }) {
           )}
           {fieldSize(side, infoOf) > 3 && <p role="alert" className="rounded border border-amber-500/60 p-2 text-sm text-amber-300">Your monsters add up to more than size 3: put monsters into the drop until they fit (pick one, then Destroyed → drop).</p>}
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-zinc-500">For card effects:</span>
-            {fresh && <button className={`${btn} border-amber-400 text-amber-300`} onClick={() => { if (confirm("Mulligan? Your hand and gauge go back, the deck is shuffled, and you get a new 6 cards and 2 gauge. Once per game.")) apply(mulligan(side, Math.random), "took a mulligan"); }}>Mulligan</button>}
+          {fresh && <div><button className={`${btn} border-amber-400 text-amber-300`} onClick={() => { if (confirm("Mulligan? Your hand and gauge go back, the deck is shuffled, and you get a new 6 cards and 2 gauge. Once per game.")) apply(mulligan(side, Math.random), "took a mulligan"); }}>Mulligan</button></div>}
+          <details>
+            <summary className="cursor-pointer text-xs text-zinc-400 hover:text-zinc-200">Tools for card effects (draw, gauge, search…)</summary>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
             <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(draw(side), "drew a card")}>Draw</button>
             <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(move(side, "deck", 0, "gauge"), "put the top card of their deck into the gauge")}>Deck top → gauge</button>
             <button className={btn} disabled={!side.zones.deck.length} onClick={() => apply(move(side, "deck", 0, "drop"), describe(nameOf(side.zones.deck[0].no), "deck", "drop"))}>Deck top → drop</button>
@@ -314,11 +315,12 @@ export function Table({ cards }: { cards: Card[] }) {
             <button className={btn} onClick={() => { setView({ who: "me", zone: "deck" }); addLog("You are looking at your deck"); send("log", { text: `${me.name} is looking at their deck` }); }}>Search deck</button>
             <button className={btn} onClick={() => setView({ who: "me", zone: "gauge" })}>Look at gauge</button>
           </div>
+          </details>
 
           <section aria-label="Your hand">
             <h2 className="mb-1 text-sm font-semibold text-zinc-300">Your hand ({side.zones.hand.length})</h2>
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-              {side.zones.hand.map((c, i) => <CardFrame key={c.id} card={cardOf(c)} noInfo onClick={() => choose({ zone: "hand", i })} label={`${cardOf(c).name}: choose what to do`} />)}
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:grid sm:grid-cols-8 sm:overflow-visible sm:px-0">
+              {side.zones.hand.map((c, i) => <div key={c.id} className="w-24 shrink-0 sm:w-auto"><CardFrame key={c.id} card={cardOf(c)} noInfo onClick={() => choose({ zone: "hand", i })} label={`${cardOf(c).name}: choose what to do`} /></div>)}
             </div>
           </section>
         </div>
@@ -370,12 +372,12 @@ function Board({ p, mine, cardOf, onCard, onZone, extra }: {
     const top = list[0];
     return (
       <div key={z} className="space-y-0.5">
-        <div className="truncate text-[10px] uppercase text-zinc-500">{LABEL[z]}</div>
+        <div className="truncate text-[8px] uppercase text-zinc-500 sm:text-[10px]">{LABEL[z]}</div>
         {top ? (
           <div className={`transition ${top.rest ? "rotate-90 scale-75" : ""}`}>
             <CardFrame card={cardOf(top, p.art)} noInfo={!!onCard} onClick={onCard ? () => onCard(z, 0) : undefined} label={`${cardOf(top, p.art).name}${top.rest ? " (rested)" : ""}`} />
           </div>
-        ) : <div className="aspect-[5/7] rounded-xl border border-dashed border-zinc-800" />}
+        ) : <div className="aspect-[5/7] rounded-md border border-dashed border-zinc-800 sm:rounded-xl" />}
         {list.length > 1 && <button className="text-[10px] text-amber-300 hover:underline" onClick={() => onZone(z)}>{z === "set" ? `${list.length} cards` : `+${list.length - 1} soul`}</button>}
       </div>
     );
@@ -395,7 +397,7 @@ function Board({ p, mine, cardOf, onCard, onZone, extra }: {
         {counter("Gauge", p.gauge, mine ? "gauge" : undefined)}
         {counter("Drop", p.zones.drop?.length ?? 0, "drop")}
       </div>
-      <div className="grid grid-cols-4 gap-1 sm:grid-cols-7">
+      <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
         {(["flag", "buddy", ...SLOTS, "set"] as Zone[]).map(pile)}
       </div>
     </section>

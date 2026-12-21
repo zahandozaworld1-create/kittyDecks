@@ -1,5 +1,5 @@
 "use client";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Lenis from "lenis";
@@ -31,5 +31,12 @@ export function SmoothScroll() {
 export function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   const path = usePathname();
   const on = path === href || (href !== "/decks" && path.startsWith(`${href}/`));
-  return <Link href={href} aria-current={on ? "page" : undefined} className={`kd-nav text-sm ${on ? "text-white" : "text-zinc-300 hover:text-white"}`}>{children}</Link>;
+  // In the phone's sideways-scrolling menu, bring the current page's link into view (sideways only: never moves the page).
+  const ref = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const el = ref.current, bar = el?.parentElement;
+    if (!on || !el || !bar) return;
+    if (el.offsetLeft < bar.scrollLeft || el.offsetLeft + el.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = el.offsetLeft - 16;
+  }, [on]);
+  return <Link ref={ref} href={href} aria-current={on ? "page" : undefined} className={`kd-nav shrink-0 text-sm ${on ? "text-white" : "text-zinc-300 hover:text-white"}`}>{children}</Link>;
 }
