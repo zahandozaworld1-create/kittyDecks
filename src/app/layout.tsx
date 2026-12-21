@@ -24,7 +24,7 @@ export const viewport: Viewport = { themeColor: "#09090b" };
 // Each card game gets its own site; this picker links between them. Add a game's url when its site is live.
 const GAMES: { name: string; url?: string; current?: boolean }[] = [
   { name: "Buddyfight", current: true },
-  { name: "Vanguard" },
+  { name: "Vanguard", url: "https://kittydecks-vanguard.vercel.app" },
 ];
 
 const NAV = [["/start", "Start here"], ["/packs", "Packs"], ["/collection", "Collection"], ["/decks", "My decks"], ["/decks/public", "Public decks"], ["/play", "Play"], ["/friends", "Friends"], ["/cards", "Card list"]];
