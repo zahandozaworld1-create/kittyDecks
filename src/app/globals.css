@@ -7,9 +7,26 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-oxanium);
 }
 
-body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; }
+body { background: var(--background); color: var(--foreground); font-family: var(--font-geist-sans), system-ui, sans-serif; line-height: 1.55; }
+
+/* Type: Oxanium headings with tight tracking, balanced line breaks, no lonely last words in paragraphs. */
+h1, h2, h3, h4, th, dialog h2 { font-family: var(--font-oxanium), var(--font-geist-sans), sans-serif; letter-spacing: -0.01em; text-wrap: balance; }
+h1 { font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; }
+/* Page titles get a soft gold fade. Not the animated home title: its letters move on their own layers, which hides clipped text. */
+h1:not(.split-parent) { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.6rem);
+  background: linear-gradient(180deg, #fff 30%, #fde68a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h2 { font-weight: 700; line-height: 1.2; }
+h3 { font-weight: 600; }
+p, li, figcaption { text-wrap: pretty; }
+td, th, .tabular-nums { font-variant-numeric: tabular-nums; }
+th { font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: .75em; }
+/* Buttons read as game UI: the display face, a touch of tracking. */
+main button, main a.rounded-lg { font-family: var(--font-oxanium), var(--font-geist-sans), sans-serif; letter-spacing: .01em; }
+.kd-nav { font-family: var(--font-oxanium), var(--font-geist-sans), sans-serif; font-weight: 500; letter-spacing: .01em; }
+::selection { background: #fcd34d; color: #000; }
 
 /* Soft sheen on rare cards. */
 .kd-shiny { box-shadow: 0 0 0 1px #fcd34d55, 0 0 14px #fcd34d33; }

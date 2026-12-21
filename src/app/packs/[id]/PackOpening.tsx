@@ -5,6 +5,7 @@ import { useGSAP } from "@gsap/react";
 import { isSecretPack, type Pulled } from "@/lib/packs";
 import { CardFrame } from "@/components/CardFrame";
 import ClickSpark from "@/components/bits/ClickSpark";
+import { Pack3D, type PackApi } from "@/components/Pack3D";
 
 gsap.registerPlugin(useGSAP);
 
@@ -52,12 +53,14 @@ export function PackOpening({ pack, banner, code, name, color, onDone }: {
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<"sealed" | "open" | "done">("sealed");
+  const [three, setThree] = useState<PackApi | null>(null); // the 3D pack, once it has loaded
+  const is3d = !!three;
   const secret = isSecretPack(pack);
   const order = pack.map((c, i) => ({ c, i })).sort((a, b) => rank(a.c) - rank(b.c)); // commons first
   const { contextSafe } = useGSAP({ scope: root });
 
   // The sealed pack floats until it's opened.
-  useGSAP(() => { gsap.to(".kd-pack", { y: -8, rotation: 1.5, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: -1 }); }, { scope: root });
+  useGSAP(() => { if (!is3d) gsap.to(".kd-pack", { y: -8, rotation: 1.5, duration: 1.6, ease: "sine.inOut", yoyo: true, repeat: -1 }); }, { scope: root, dependencies: [is3d], revertOnUpdate: true });
 
   const tear = contextSafe(() => {
     if (stage !== "sealed") return;
@@ -69,15 +72,19 @@ export function PackOpening({ pack, banner, code, name, color, onDone }: {
     const slot = (i: number) => !twoRows ? { x: i - (n - 1) / 2, y: 0 }
       : i < top ? { x: i - (top - 1) / 2, y: -0.5 } : { x: i - top - (n - top - 1) / 2, y: 0.5 };
     const tl = gsap.timeline({ defaults: { ease: "power3.out" }, onComplete: () => setStage("done") });
-    if (reduce) { tl.set(".kd-pack", { autoAlpha: 0 }).set(".kd-slot", { autoAlpha: 1, x: 0, y: 0, xPercent: (i) => slot(i).x * 105, yPercent: (i) => slot(i).y * 104, rotation: 0 }).set(".kd-turn", { rotationY: 180 }); return; }
+    if (reduce) { three?.tear(tl); tl.set(".kd-pack", { autoAlpha: 0 }).set(".kd-slot", { autoAlpha: 1, x: 0, y: 0, xPercent: (i) => slot(i).x * 105, yPercent: (i) => slot(i).y * 104, rotation: 0 }).set(".kd-turn", { rotationY: 180 }); return; }
     gsap.killTweensOf(".kd-pack");
-    tl.to(".kd-pack", { rotation: 0, y: 0, duration: 0.15 })
+    if (three) {
+      three.tear(tl);
+      tl.fromTo(".kd-slot", { y: 120, autoAlpha: 0, scale: 0.85 }, { y: -40, autoAlpha: 1, scale: 0.9, duration: 0.5, stagger: 0.05 }, "<-0.2");
+    } else tl.to(".kd-pack", { rotation: 0, y: 0, duration: 0.15 })
       .to(".kd-pack", { x: "+=6", duration: 0.05, repeat: 7, yoyo: true, ease: "none" })
       .to(".kd-tearline", { scaleX: 1, autoAlpha: 1, duration: 0.25, ease: "power2.in" })
       .to(".kd-strip", { x: 140, y: -170, rotation: 38, autoAlpha: 0, duration: 0.7, ease: "power2.out" }, ">-0.05")
       .to(".kd-tearline", { autoAlpha: 0, duration: 0.2 }, "<")
       .fromTo(".kd-slot", { y: 120, autoAlpha: 0, scale: 0.85 }, { y: -40, autoAlpha: 1, scale: 0.9, duration: 0.5, stagger: 0.05 }, "<0.1")
-      .to(".kd-body", { y: 260, autoAlpha: 0, rotation: -6, duration: 0.6, ease: "power2.in" }, "<0.15")
+      .to(".kd-body", { y: 260, autoAlpha: 0, rotation: -6, duration: 0.6, ease: "power2.in" }, "<0.15");
+    tl
       // Deal the cards out face down: one row, or on a phone 3 over 2 so they stay big enough to read.
       .to(".kd-slot", { x: 0, y: 0, xPercent: (i) => slot(i).x * 105, yPercent: (i) => slot(i).y * 104, rotation: (i) => slot(i).x * 2, scale: 1, duration: 0.6, stagger: 0.06, ease: "back.out(1.4)" });
     // Turn each card over; rare ones pause, pop and glow.
@@ -105,11 +112,12 @@ export function PackOpening({ pack, banner, code, name, color, onDone }: {
             </div>
           ))}
         </div>
-        {/* The pack: the body, and the strip above the tear that comes off. */}
+        <Pack3D banner={banner} code={code} name={name} color={color} secret={secret} onReady={setThree} />
+        {/* The pack: the body, and the strip above the tear that comes off. Once the 3D pack is up, this stays only as the button. */}
         <button type="button" onClick={tear} disabled={stage !== "sealed"} aria-label={`Tear open the ${name} pack`}
-          className="kd-pack relative z-20 aspect-[5/8] w-40 cursor-grab select-none drop-shadow-[0_20px_30px_rgba(0,0,0,.6)] active:cursor-grabbing sm:w-56">
-          <div className="kd-body absolute inset-0" style={{ clipPath: tearPath(false) }}><PackFace banner={banner} code={code} name={name} color={color} secret={secret} /></div>
-          <div className="kd-strip absolute inset-0" style={{ clipPath: tearPath(true), transformOrigin: "90% 10%" }}><PackFace banner={banner} code={code} name={name} color={color} secret={secret} /></div>
+          className="kd-pack relative z-20 aspect-[5/8] w-40 cursor-grab select-none drop-shadow-[0_20px_30px_rgba(0,0,0,.6)] active:cursor-grabbing sm:w-52">
+          <div className={`kd-body absolute inset-0 ${is3d ? "invisible" : ""}`} style={{ clipPath: tearPath(false) }}><PackFace banner={banner} code={code} name={name} color={color} secret={secret} /></div>
+          <div className={`kd-strip absolute inset-0 ${is3d ? "invisible" : ""}`} style={{ clipPath: tearPath(true), transformOrigin: "90% 10%" }}><PackFace banner={banner} code={code} name={name} color={color} secret={secret} /></div>
           <div className="kd-tearline invisible absolute inset-x-0 top-[16%] h-1 origin-left scale-x-0 bg-white shadow-[0_0_16px_4px_#fff]" />
         </button>
         {stage === "sealed" && <p className="pointer-events-none absolute bottom-3 text-sm text-zinc-400">{secret ? "A Secret Pack! " : ""}Tap the pack to tear it open</p>}

@@ -3,6 +3,7 @@ import { sets, cards, bannerOf } from "@/lib/data";
 import SplitText from "@/components/bits/SplitText";
 import AnimatedContent from "@/components/bits/AnimatedContent";
 import SpotlightCard from "@/components/bits/SpotlightCard";
+import GradientText from "@/components/bits/GradientText";
 
 // A strip of set logos drifting across the home page.
 const STRIP = sets.filter((s) => !s.id.endsWith("-JP")).map((s) => ({ id: s.id, b: bannerOf(s.id) })).filter((x) => x.b);
@@ -15,9 +16,9 @@ export default function Home() {
           from={{ opacity: 0, y: 40, rotateX: -60 }} to={{ opacity: 1, y: 0, rotateX: 0 }} textAlign="left" />
         <p className="max-w-2xl text-zinc-300">
           Every Future Card Buddyfight set from BT01 to S-UB06, with pull rates modelled box by box.
-          {" "}{sets.length} sets and {cards.length.toLocaleString()} cards so far.
+          {" "}<GradientText colors={["#fcd34d", "#fb923c", "#fde68a", "#fcd34d"]} animationSpeed={6} className="font-display font-bold">{sets.length} sets and {cards.length.toLocaleString()} cards</GradientText> so far.
         </p>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <Link href="/start" className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-black hover:bg-amber-300">New? Get a free starter deck</Link>
           <Link href="/packs" className="rounded-lg border border-zinc-700 px-4 py-2 hover:border-zinc-500">Open a box</Link>
           <Link href="/collection" className="rounded-lg border border-zinc-700 px-4 py-2 hover:border-zinc-500">My collection</Link>
@@ -36,7 +37,7 @@ export default function Home() {
           ["/decks/build", "Build decks", "Search, filter and check the deck rules as you go."], ["/play", "Play online", "Quick match or a private room with a friend."]].map(([href, t, d]) => (
           <Link key={href} href={href} className="group block h-full">
             <SpotlightCard spotlightColor="#fcd34d" intensity={0.3} borderGlow={0.8} className="h-full !p-4 transition duration-300 group-hover:-translate-y-1">
-              <div className="font-semibold transition group-hover:text-amber-300">{t}</div><div className="text-zinc-400">{d}</div>
+              <h2 className="text-base font-semibold transition group-hover:text-amber-300">{t}</h2><div className="text-zinc-400">{d}</div>
             </SpotlightCard>
           </Link>
         ))}

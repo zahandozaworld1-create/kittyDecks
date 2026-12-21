@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Oxanium } from "next/font/google";
 import "./globals.css";
 import Account from "@/components/Account";
 import { Online } from "@/components/Online";
 import { NavLink, SmoothScroll } from "@/components/Motion";
+import ShinyText from "@/components/bits/ShinyText";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Headings, the logo and labels: an angular face that suits a card game. Body text stays in Geist for reading.
+const oxanium = Oxanium({ variable: "--font-oxanium", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "KittyDecks",
@@ -20,12 +23,12 @@ const NAV = [["/start", "Start here"], ["/packs", "Packs"], ["/collection", "Col
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${oxanium.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <SmoothScroll />
         <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/80 backdrop-blur">
           <nav className="mx-auto flex max-w-6xl items-center gap-x-4 px-4 py-2 sm:gap-x-5 sm:py-3">
-            <Link href="/" className="kd-logo shrink-0 text-lg font-bold text-amber-300">KittyDecks</Link>
+            <Link href="/" className="kd-logo shrink-0 font-display text-xl font-extrabold tracking-tight"><ShinyText text="KittyDecks" color="#fcd34d" shineColor="#fffbeb" speed={3} delay={4} /></Link>
             {/* phones: one row that scrolls sideways instead of wrapping */}
             <div className="kd-noscroll relative flex min-w-0 flex-1 gap-x-4 overflow-x-auto whitespace-nowrap py-1 sm:flex-wrap sm:gap-x-5 sm:overflow-visible">
               {NAV.map(([href, label]) => (
